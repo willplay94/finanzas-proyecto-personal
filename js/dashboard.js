@@ -9,6 +9,7 @@ async function inicializarApp() {
       return;
     }
     CONFIG.USER_ID = session.user.id;
+    document.getElementById('user-email').textContent = session.user.email;
 
     await Promise.all([
       cargarPeriodos(),

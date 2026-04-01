@@ -12,6 +12,8 @@ Dashboard financiero que organiza gastos e ingresos por mes. Maneja automáticam
 - **Filtros avanzados** — Filtrado por categoría, tipo (fijo/variable), estado de pago (pagado/no pagado) y estado de recepción (recibido/no recibido) en todas las secciones
 - **Lógica de corte de tarjeta** — Gastos con tarjeta después del día de corte se cargan al período siguiente; se pide confirmación al usuario si se crea un nuevo mes automáticamente
 - **Auto-duplicación de fijos** — Al iniciar un nuevo mes, los gastos e ingresos fijos del mes anterior se copian automáticamente como no pagados
+- **Cuotas (cuotas)** — Seguimiento de pagos en cuotas con formato "actual/total" (ej: 1/6). Los gastos con cuotas se marcan automáticamente como fijos, se incrementan mes a mes y se eliminan al completarse
+- **Autenticación** — Login con email/contraseña vía Supabase Auth. Los usuarios se crean desde el dashboard de Supabase
 - **Dashboard visual** — Tarjetas resumen (ingresos, gastos, balance) y 3 gráficos: por categoría, tarjeta vs. efectivo, fijo vs. variable
 - **Navegación por períodos** — Selector de mes para ver histórico y botón para crear períodos futuros manualmente
 
@@ -19,6 +21,7 @@ Dashboard financiero que organiza gastos e ingresos por mes. Maneja automáticam
 
 | Página | Descripción |
 |---|---|
+| **Login** | Inicio de sesión con email y contraseña (Supabase Auth) |
 | **Dashboard** | Vista principal: resumen financiero, gráficos y tablas de ingresos y gastos del mes con filtros por categoría, tipo y estado de pago |
 | **Tarjetas** | Gestión de tarjetas (nombre, día de corte) y vista de gastos con tarjeta del mes con filtros por categoría, tipo, tarjeta y estado de pago |
 | **Config. Fijos** | Plantillas de gastos e ingresos fijos que se duplican cada nuevo mes |
@@ -26,7 +29,7 @@ Dashboard financiero que organiza gastos e ingresos por mes. Maneja automáticam
 ## Stack tecnológico
 
 - **Frontend:** HTML5, CSS3 (tema oscuro), JavaScript vanilla — sin frameworks ni bundler
-- **Backend:** Supabase (PostgreSQL + SDK JS v2)
+- **Backend/Auth:** Supabase (PostgreSQL + Auth + SDK JS v2)
 - **Gráficos:** Chart.js 4
 - **Dependencias:** Todas vía CDN, sin instalación requerida
 
@@ -34,18 +37,20 @@ Dashboard financiero que organiza gastos e ingresos por mes. Maneja automáticam
 
 ```
 ├── index.html              # SPA — layout con 3 páginas y modales
+├── login.html              # Página de login (email/contraseña)
 ├── css/styles.css          # Estilos (variables CSS, tema oscuro)
 ├── js/
 │   ├── config.js           # Credenciales Supabase y constantes
 │   ├── supabase.js         # Cliente Supabase
-│   ├── utils.js            # Helpers: formateo, calcularPeriodo(), escaparHTML(), toast
-│   ├── periodos.js         # CRUD períodos, selector, caché
-│   ├── gastos.js           # CRUD gastos, formulario, tablas
+│   ├── login.js            # Lógica de autenticación
+│   ├── utils.js            # Helpers: formateo, calcularPeriodo(), cuotas, toast
+│   ├── periodos.js         # CRUD períodos, selector, caché, duplicación de fijos
+│   ├── gastos.js           # CRUD gastos, formulario, tablas, cuotas
 │   ├── ingresos.js         # CRUD ingresos, formulario, tablas
 │   ├── graficos.js         # 3 gráficos Chart.js
 │   ├── tarjetas-page.js    # Página de tarjetas: CRUD tarjetas + gastos tarjeta
 │   ├── fijos-page.js       # Página de configuración de fijos (config_gastos_fijos)
-│   └── dashboard.js        # Orquestador: init, navegación, nuevo mes, eventos
+│   └── dashboard.js        # Orquestador: init, auth guard, navegación, eventos
 └── PLANIFICACION.md        # Arquitectura detallada, esquema SQL y roadmap
 ```
 
@@ -72,5 +77,5 @@ No requiere instalación, build ni variables de entorno locales (las credenciale
 
 - ✅ Fases 1–3: migración de base de datos, frontend base, CRUD completo
 - 🔄 Fase 4: pulido de dashboard y gráficos
-- ⏳ Fase 5: deploy en VPS con Docker + Nginx + SSL o desde vercel.com
-- ⏳ Fase 6: autenticación con Supabase Auth y habilitación de RLS
+- 🔄 Fase 5: deploy en Vercel
+- 🔄 Fase 6: autenticación con Supabase Auth (✅ login) y habilitación de RLS (⏳ pendiente)

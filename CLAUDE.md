@@ -18,11 +18,12 @@ There are no tests or linting configured.
 
 ### Module Responsibilities (js/)
 
-- **config.js** — Supabase URL, anon key, hardcoded user ID (auth planned for Phase 6), default card cut day (15)
+- **config.js** — Supabase URL, anon key, `USER_ID` (null by default, set dynamically from auth session), default card cut day (15)
+- **login.js** — Login page logic: session check, `signInWithPassword()`, error translation to Spanish
 - **supabase.js** — Creates and exports the Supabase client (`db`)
-- **utils.js** — Currency formatting, date helpers, and the critical `calcularPeriodo()` function
-- **periodos.js** — Period (month) CRUD, caches periods in `periodosCache`, manages `periodoActual`
-- **gastos.js** — Expense CRUD, form handling, table rendering. Splits expenses into fixed/variable and regular/credit-card sections. Filters by category, type (fijo/variable), and paid status (`recaudado_pagado`)
+- **utils.js** — Currency formatting, date helpers, `calcularPeriodo()`, and cuota helpers (`parsearCuotas()`, `renderizarCuotaBadge()`)
+- **periodos.js** — Period (month) CRUD, caches periods in `periodosCache`, manages `periodoActual`. `duplicarFijosAlNuevoMes()` handles cuota auto-increment and completed cuota cleanup
+- **gastos.js** — Expense CRUD, form handling, table rendering. Splits expenses into fixed/variable and regular/credit-card sections. Filters by category, type (fijo/variable), and paid status (`recaudado_pagado`). Validates cuotas format and forces `gasto_fijo_variable = 'Fijo'` when cuotas are present; auto-creates `config_gastos_fijos` record for new expenses with cuotas
 - **ingresos.js** — Income CRUD, form handling, table rendering. Filters by category, type (fijo/variable), and received status (`recaudado_pagado`)
 - **graficos.js** — Three Chart.js charts (by category, card vs cash, fixed vs variable)
 - **tarjetas-page.js** — Card management page: lists cards with their monthly expenses, CRUD for card config. Filters by category, type, card name, and paid status
@@ -31,15 +32,27 @@ There are no tests or linting configured.
 
 ### Initialization Flow
 
-`DOMContentLoaded` → `inicializarApp()` in dashboard.js → parallel load of periods, categories, and cards → set `periodoActual` to most recent → render dashboard.
+`DOMContentLoaded` → `inicializarApp()` in dashboard.js → **auth guard** (`db.auth.getSession()`, redirects to `login.html` if no session) → `CONFIG.USER_ID = session.user.id` → parallel load of periods, categories, and cards → set `periodoActual` to most recent → render dashboard.
 
 ### Critical Business Logic: Period Calculation
 
 `calcularPeriodo()` in utils.js determines which billing month an expense belongs to. Credit card expenses dated after the cut day (15th) are assigned to the **next** month. This is central to the entire app — all expense creation flows through it.
 
+### Authentication
+
+Login via Supabase Auth (`signInWithPassword`). `login.html` is the entry point — `login.js` checks for existing session and redirects to `index.html` if found. No registration page; users are created manually in Supabase Dashboard. Logout button in header calls `db.auth.signOut()`.
+
 ### Auto-Duplication of Fixed Items
 
-When `asegurarPeriodoExiste()` creates a new period, it calls the `iniciar_nuevo_mes` RPC which duplicates all fixed ("Fijo") expenses and income from the previous month with `recaudado_pagado = false`.
+When `asegurarPeriodoExiste()` creates a new period, `duplicarFijosAlNuevoMes()` in periodos.js duplicates all fixed ("Fijo") expenses and income from the previous month with `recaudado_pagado = false`.
+
+### Cuotas (Installments)
+
+Expenses can have installments in "actual/total" format (e.g., "1/6"). Key rules:
+- Any expense with cuotas is **forced to "Fijo"** type — this ensures it enters the monthly duplication flow
+- Creating a gasto with cuotas from the dashboard also auto-creates a `config_gastos_fijos` record
+- When a new period is created, `duplicarFijosAlNuevoMes()` increments cuotas (1/6 → 2/6), updates the config record, and removes completed cuotas (where actual >= total) from `config_gastos_fijos`
+- `parsearCuotas()` in utils.js parses the format; `renderizarCuotaBadge()` renders styled badges (blue for in-progress, green for complete)
 
 ### State Management
 
@@ -63,7 +76,7 @@ All filtering is client-side, operating on cached arrays (`gastosMesCache`, `ing
 
 **Key RPC functions:** `iniciar_nuevo_mes()`, `balance_mensual()`, `gastos_por_categoria()`
 
-All queries filter by `CONFIG.USER_ID`. RLS is not yet enabled (planned Phase 6 with auth).
+All queries filter by `CONFIG.USER_ID` (set dynamically from auth session). RLS is not yet enabled (pending).
 
 Full schema and RPC definitions are in `PLANIFICACION.md`.
 
@@ -73,4 +86,4 @@ The project has a Supabase MCP server configured in `.mcp.json` for direct datab
 
 ## Development Roadmap
 
-Phases 1-3 (backend migration, frontend base, CRUD) are mostly complete. Remaining: Phase 4 (dashboard/charts polish), Phase 5 (Docker/Nginx/VPS deployment), Phase 6 (Supabase Auth + RLS). Details in `PLANIFICACION.md`.
+Phases 1-3 (backend migration, frontend base, CRUD) are complete. Phase 6 auth is partially done (login implemented, RLS pending). Remaining: Phase 4 (dashboard/charts polish), Phase 5 (Vercel deployment), Phase 6 (RLS). Details in `PLANIFICACION.md`.
