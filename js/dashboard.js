@@ -2,6 +2,14 @@ let paginaActual = 'dashboard';
 
 async function inicializarApp() {
   try {
+    // Guard de sesion: redirigir a login si no hay sesion activa
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) {
+      window.location.href = 'login.html';
+      return;
+    }
+    CONFIG.USER_ID = session.user.id;
+
     await Promise.all([
       cargarPeriodos(),
       cargarCategoriasGasto(),
@@ -83,6 +91,12 @@ async function inicializarApp() {
     document.getElementById('form-nuevo-mes').addEventListener('submit', guardarNuevoMes);
     document.getElementById('btn-cerrar-modal-nuevo-mes').addEventListener('click', cerrarModalNuevoMes);
     document.getElementById('btn-cancelar-nuevo-mes').addEventListener('click', cerrarModalNuevoMes);
+
+    // ---- Cerrar sesion ----
+    document.getElementById('btn-cerrar-sesion').addEventListener('click', async () => {
+      await db.auth.signOut();
+      window.location.href = 'login.html';
+    });
 
     // ---- Eliminar mes ----
     document.getElementById('btn-eliminar-mes').addEventListener('click', abrirModalEliminarMes);
