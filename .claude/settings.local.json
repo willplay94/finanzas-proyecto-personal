@@ -13,7 +13,15 @@
       "Bash(KEY=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFmbmRrZXRheXhndnRqaHNzZm1pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIxNjI4NTEsImV4cCI6MjA4NzczODg1MX0.JXyPAIOmJC8TtQmA9VpatMrUQgMseEh8XprTtSmQAec\")",
       "Bash(USERID=\"f47ac10b-58cc-4372-a567-0e02b2c3d479\")",
       "Bash(__NEW_LINE_ee81863425a3d7fd__ curl:*)",
-      "Bash(find /c/Users/USUARIO/Documents/proyectos-software-william/finanzas_proyecto_personal -type f -name *.json -o -type f -name *.yml -o -type f -name *.yaml -o -type f -name .env*)"
+      "Bash(find /c/Users/USUARIO/Documents/proyectos-software-william/finanzas_proyecto_personal -type f -name *.json -o -type f -name *.yml -o -type f -name *.yaml -o -type f -name .env*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "mcp__plugin_figma_figma__whoami",
+      "mcp__plugin_figma_figma__create_new_file",
+      "mcp__plugin_figma_figma__use_figma",
+      "mcp__plugin_figma_figma__get_screenshot",
+      "mcp__plugin_figma_figma__get_design_context",
+      "Bash(ls:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

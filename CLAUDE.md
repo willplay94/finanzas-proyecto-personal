@@ -14,7 +14,7 @@ There are no tests or linting configured.
 
 ## Architecture
 
-**Single-page app** with modal-based forms. No framework or router.
+**Multi-page app** with sidebar navigation and modal-based forms. No framework or router. Pages share a common sidebar layout via `js/sidebar.js`.
 
 ### Module Responsibilities (js/)
 
@@ -27,12 +27,26 @@ There are no tests or linting configured.
 - **ingresos.js** — Income CRUD, form handling, table rendering. Filters by category, type (fijo/variable), and received status (`recaudado_pagado`)
 - **graficos.js** — Three Chart.js charts (by category, card vs cash, fixed vs variable)
 - **tarjetas-page.js** — Card management page: lists cards with their monthly expenses, CRUD for card config. Filters by category, type, card name, and paid status
-- **fijos-page.js** — Fixed items config page: manages `config_gastos_fijos` and fixed income templates (separate from period-specific fixed expenses)
+- **sidebar.js** — Shared sidebar logic: auth guard, user email display, dark mode toggle, sidebar navigation highlighting, and sidebar HTML generation via `getSidebarHTML()`
+- **fijos-page.js** — Fixed items config page (`gastos-fijos.html`): manages `config_gastos_fijos` and fixed income templates (separate from period-specific fixed expenses)
 - **dashboard.js** — App orchestrator. Initializes app, loads caches in parallel, wires event listeners, calls render functions
+
+### Page Structure
+
+- **`index.html`** — Dashboard (General + Tarjetas tabs), summary cards, charts, income/expense tables
+- **`login.html`** — Login page
+- **`pages/gastos-fijos.html`** — Fixed items configuration (gastos fijos + ingresos fijos CRUD)
+- **`pages/analytics.html`** — Analytics (placeholder)
+- **`pages/control-deuda.html`** — Debt control (placeholder)
+- **`pages/settings.html`** — Settings (placeholder)
+
+Root-level pages (`index.html`, `login.html`) and subpages (`pages/`) use relative paths differently for CSS/JS imports (`../css/` vs `css/`). `sidebar.js` handles this via `_getBasePath()` which detects if the current page is inside `pages/`. When adding new pages to `pages/`, use `../` prefixed paths for all shared assets.
+
+All pages (except login) share: top bar (user email + logout), sidebar navigation, and dark mode toggle.
 
 ### Initialization Flow
 
-`DOMContentLoaded` → `inicializarApp()` in dashboard.js → **auth guard** (`db.auth.getSession()`, redirects to `login.html` if no session) → `CONFIG.USER_ID = session.user.id` → parallel load of periods, categories, and cards → set `periodoActual` to most recent → render dashboard.
+`DOMContentLoaded` → `inicializarSidebar()` in sidebar.js (auth guard, user email, dark mode, nav highlighting) → inject sidebar HTML via `getSidebarHTML()` → page-specific initialization. For `index.html`: `inicializarApp()` in dashboard.js → parallel load of periods, categories, and cards → set `periodoActual` to most recent → render dashboard.
 
 ### Critical Business Logic: Period Calculation
 
@@ -60,7 +74,7 @@ Module-level variables (`periodosCache`, `periodoActual`, `categoriasGasto`, `ta
 
 ### Dashboard Layout Order
 
-The dashboard displays sections in this order: summary cards → charts → **Ingresos del Mes** → **Gastos del Mes**. Each table section has client-side filters (category, type, paid/received status) that operate on the cached data.
+The dashboard (`index.html`) has a sidebar-based layout with a content toolbar (period selector, General/Tarjetas tabs, search bar). The General tab displays: 3 summary cards (Total Ingresos, Total Gastos, Balance) → charts → **Ingresos del Mes** → **Gastos del Mes**. The Tarjetas tab shows card management. Each table section has client-side filters (category, type, paid/received status) that operate on the cached data.
 
 ### Filtering System
 

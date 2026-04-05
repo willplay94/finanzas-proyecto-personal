@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de Deuda - Finanzas Personales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+
+<body>
+
+  <div class="app-layout">
+
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <span class="user-email" id="user-email">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="user-email-text"></span>
+        </span>
+      </div>
+      <div class="top-bar-right">
+        <button class="btn btn-outline" id="btn-cerrar-sesion">Cerrar Sesion</button>
+      </div>
+    </header>
+
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="content-area">
+      <main class="page-content active">
+        <h2 class="periodo-titulo">Control de Deuda</h2>
+        <p class="empty-msg">Proximamente...</p>
+      </main>
+    </div>
+
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) { window.location.href = '../login.html'; return; }
+      CONFIG.USER_ID = session.user.id;
+      document.getElementById('user-email-text').textContent = session.user.email;
+      document.getElementById('sidebar').innerHTML = getSidebarHTML();
+      await inicializarSidebar();
+    });
+  </script>
+</body>
+
+</html>

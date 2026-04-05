@@ -6,9 +6,6 @@ async function cargarPaginaTarjetas() {
   if (!periodoActual) return;
 
   const { anio, mes } = periodoActual;
-  document.getElementById('tarjetas-periodo-titulo').textContent =
-    `Tarjetas — ${nombreMes(mes)} ${anio}`;
-
   renderizarListaTarjetasConfig();
   await cargarGastosTarjetaPage();
 }

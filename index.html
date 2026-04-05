@@ -6,214 +6,199 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Finanzas Personales</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 
 <body>
 
-  <!-- Header -->
-  <header class="header">
-    <div class="header-left">
-      <h1>Finanzas Personales</h1>
-      <nav class="nav-tabs">
-        <button class="nav-tab active" data-page="dashboard">Dashboard</button>
-        <button class="nav-tab" data-page="tarjetas">Tarjetas</button>
-        <button class="nav-tab" data-page="fijos">Config. Fijos</button>
-      </nav>
-    </div>
-    <div class="header-right">
-      <button class="btn btn-danger" id="btn-eliminar-mes" title="Eliminar mes actual">Eliminar Mes</button>
-      <button class="btn btn-secondary" id="btn-nuevo-mes">+ Nuevo Mes</button>
-      <select id="periodo-selector" class="periodo-selector"></select>
-      <span class="user-email" id="user-email"></span>
-      <button class="btn btn-outline" id="btn-cerrar-sesion">Cerrar Sesion</button>
-    </div>
-  </header>
+  <div class="app-layout">
 
-  <!-- ==================== PAGINA: DASHBOARD ==================== -->
-  <main class="main-container page-content active" id="page-dashboard">
+    <!-- ==================== TOP BAR ==================== -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <span class="user-email" id="user-email">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="user-email-text"></span>
+        </span>
+      </div>
+      <div class="top-bar-right">
+        <button class="btn btn-outline" id="btn-cerrar-sesion">Cerrar Sesion</button>
+      </div>
+    </header>
 
-    <!-- Titulo del periodo -->
-    <h2 class="periodo-titulo" id="periodo-titulo">Cargando...</h2>
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside class="sidebar" id="sidebar"></aside>
 
-    <!-- Cards de resumen -->
-    <div class="cards-grid">
-      <div class="summary-card" id="card-ingresos">
-        <div class="card-label">Total Ingresos</div>
-        <div class="card-value">$0</div>
-      </div>
-      <div class="summary-card" id="card-gastos-sin-tarjeta">
-        <div class="card-label">Gastos sin Tarjeta</div>
-        <div class="card-value">$0</div>
-      </div>
-      <div class="summary-card" id="card-gastos-tarjeta">
-        <div class="card-label">Gastos Tarjeta</div>
-        <div class="card-value">$0</div>
-      </div>
-      <div class="summary-card" id="card-total-gastos">
-        <div class="card-label">Total Gastos</div>
-        <div class="card-value">$0</div>
-      </div>
-      <div class="summary-card positivo" id="card-balance">
-        <div class="card-label">Balance</div>
-        <div class="card-value">$0</div>
-      </div>
-    </div>
+    <!-- ==================== CONTENT AREA ==================== -->
+    <div class="content-area">
 
-    <!-- Graficos -->
-    <div class="charts-grid">
-      <div class="chart-card">
-        <h3>Gastos por Categoria</h3>
-        <div class="chart-container">
-          <canvas id="chart-categorias"></canvas>
+      <!-- Toolbar -->
+      <div class="content-toolbar" id="content-toolbar">
+        <select id="periodo-selector" class="periodo-selector"></select>
+        <div class="toolbar-tabs">
+          <button class="toolbar-tab active" data-page="dashboard">General</button>
+          <button class="toolbar-tab" data-page="tarjetas">Tarjetas</button>
+        </div>
+        <div class="toolbar-search">
+          <input type="text" placeholder="Buscar" id="search-input">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </div>
       </div>
-      <div class="chart-card">
-        <h3>Tarjeta vs Efectivo</h3>
-        <div class="chart-container">
-          <canvas id="chart-tarjeta-efectivo"></canvas>
+
+      <!-- ==================== PAGINA: DASHBOARD ==================== -->
+      <main class="page-content active" id="page-dashboard">
+
+        <!-- Cards de resumen -->
+        <div class="cards-grid">
+          <div class="summary-card" id="card-ingresos">
+            <div class="card-icon card-icon-green">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            </div>
+            <div class="card-text">
+              <div class="card-label">TOTAL INGRESOS</div>
+              <div class="card-value">$0</div>
+            </div>
+          </div>
+          <div class="summary-card" id="card-total-gastos">
+            <div class="card-icon card-icon-red">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+            </div>
+            <div class="card-text">
+              <div class="card-label">TOTAL GASTOS</div>
+              <div class="card-value">$0</div>
+            </div>
+          </div>
+          <div class="summary-card positivo" id="card-balance">
+            <div class="card-icon card-icon-blue">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <div class="card-text">
+              <div class="card-label">BALANCE</div>
+              <div class="card-value">$0</div>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="chart-card">
-        <h3>Fijo vs Variable</h3>
-        <div class="chart-container">
-          <canvas id="chart-fijo-variable"></canvas>
+
+        <!-- Graficos -->
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>Gastos por Categoria</h3>
+            <div class="chart-container">
+              <canvas id="chart-categorias"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Tarjeta vs Efectivo</h3>
+            <div class="chart-container">
+              <canvas id="chart-tarjeta-efectivo"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Fijo vs Variable</h3>
+            <div class="chart-container">
+              <canvas id="chart-fijo-variable"></canvas>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
 
-    <!-- Seccion: Ingresos -->
-    <div class="section section-ingresos">
-      <div class="section-header">
-        <h3 class="section-title"><span class="icon"></span> Ingresos del Mes</h3>
-        <button class="btn btn-primary" id="btn-nuevo-ingreso">+ Nuevo Ingreso</button>
-      </div>
-      <div class="filtros-bar" id="filtros-ingresos">
-        <select id="filtro-ingreso-categoria">
-          <option value="">Todas las categorias</option>
-        </select>
-        <select id="filtro-ingreso-tipo">
-          <option value="">Fijo y Variable</option>
-          <option value="Fijo">Fijo</option>
-          <option value="Variable">Variable</option>
-        </select>
-        <select id="filtro-ingreso-recibido">
-          <option value="">Todos</option>
-          <option value="recibido">Recibido</option>
-          <option value="no_recibido">No Recibido</option>
-        </select>
-      </div>
-      <div id="ingresos-list"></div>
-    </div>
-
-    <!-- Seccion: Gastos del Mes -->
-    <div class="section section-gastos">
-      <div class="section-header">
-        <h3 class="section-title"><span class="icon"></span> Gastos del Mes</h3>
-        <div style="display:flex;align-items:center;gap:12px;">
-          <span class="corte-info" id="corte-info"></span>
-          <button class="btn btn-primary" id="btn-nuevo-gasto">+ Nuevo Gasto</button>
+        <!-- Seccion: Ingresos -->
+        <div class="section section-ingresos">
+          <div class="section-header">
+            <h3 class="section-title">Ingresos del Mes</h3>
+            <button class="btn btn-primary" id="btn-nuevo-ingreso">+ Nuevo Ingreso</button>
+          </div>
+          <div class="filtros-bar" id="filtros-ingresos">
+            <select id="filtro-ingreso-categoria">
+              <option value="">Todas las categorias</option>
+            </select>
+            <select id="filtro-ingreso-tipo">
+              <option value="">Fijo y Variable</option>
+              <option value="Fijo">Fijo</option>
+              <option value="Variable">Variable</option>
+            </select>
+            <select id="filtro-ingreso-recibido">
+              <option value="">Todos</option>
+              <option value="recibido">Recibido</option>
+              <option value="no_recibido">No Recibido</option>
+            </select>
+          </div>
+          <div id="ingresos-list"></div>
         </div>
-      </div>
-      <div class="filtros-bar" id="filtros-gastos">
-        <select id="filtro-gasto-categoria">
-          <option value="">Todas las categorias</option>
-        </select>
-        <select id="filtro-gasto-tipo">
-          <option value="">Fijo y Variable</option>
-          <option value="Fijo">Fijo</option>
-          <option value="Variable">Variable</option>
-        </select>
-        <select id="filtro-gasto-pagado">
-          <option value="">Todos</option>
-          <option value="pagado">Pagado</option>
-          <option value="no_pagado">No Pagado</option>
-        </select>
-      </div>
-      <div id="gastos-list"></div>
+
+        <!-- Seccion: Gastos del Mes -->
+        <div class="section section-gastos">
+          <div class="section-header">
+            <h3 class="section-title">Gastos del Mes</h3>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span class="corte-info" id="corte-info"></span>
+              <button class="btn btn-primary" id="btn-nuevo-gasto">+ Nuevo Gasto</button>
+            </div>
+          </div>
+          <div class="filtros-bar" id="filtros-gastos">
+            <select id="filtro-gasto-categoria">
+              <option value="">Todas las categorias</option>
+            </select>
+            <select id="filtro-gasto-tipo">
+              <option value="">Fijo y Variable</option>
+              <option value="Fijo">Fijo</option>
+              <option value="Variable">Variable</option>
+            </select>
+            <select id="filtro-gasto-pagado">
+              <option value="">Todos</option>
+              <option value="pagado">Pagado</option>
+              <option value="no_pagado">No Pagado</option>
+            </select>
+          </div>
+          <div id="gastos-list"></div>
+        </div>
+
+      </main>
+
+      <!-- ==================== PAGINA: TARJETAS ==================== -->
+      <main class="page-content" id="page-tarjetas">
+
+        <!-- Gestion de tarjetas -->
+        <div class="section section-tarjeta">
+          <div class="section-header">
+            <h3 class="section-title">Mis Tarjetas</h3>
+            <button class="btn btn-primary" id="btn-nueva-tarjeta">+ Nueva Tarjeta</button>
+          </div>
+          <div id="tarjetas-config-list"></div>
+        </div>
+
+        <!-- Gastos con tarjeta del mes -->
+        <div class="section section-tarjeta">
+          <div class="section-header">
+            <h3 class="section-title">Gastos con Tarjeta del Mes</h3>
+            <button class="btn btn-primary" id="btn-nuevo-gasto-tarjeta-page">+ Gasto Tarjeta</button>
+          </div>
+          <div class="filtros-bar" id="filtros-tarjetas-gastos">
+            <select id="filtro-tarjeta-categoria">
+              <option value="">Todas las categorias</option>
+            </select>
+            <select id="filtro-tarjeta-tipo">
+              <option value="">Fijo y Variable</option>
+              <option value="Fijo">Fijo</option>
+              <option value="Variable">Variable</option>
+            </select>
+            <select id="filtro-tarjeta-nombre">
+              <option value="">Todas las tarjetas</option>
+            </select>
+            <select id="filtro-tarjeta-pagado">
+              <option value="">Todos</option>
+              <option value="pagado">Pagado</option>
+              <option value="no_pagado">No Pagado</option>
+            </select>
+          </div>
+          <div id="tarjetas-gastos-list"></div>
+        </div>
+
+      </main>
+
     </div>
 
-  </main>
-
-  <!-- ==================== PAGINA: TARJETAS ==================== -->
-  <main class="main-container page-content" id="page-tarjetas">
-
-    <h2 class="periodo-titulo" id="tarjetas-periodo-titulo">Tarjetas</h2>
-
-    <!-- Gestión de tarjetas -->
-    <div class="section section-tarjeta">
-      <div class="section-header">
-        <h3 class="section-title"><span class="icon"></span> Mis Tarjetas</h3>
-        <button class="btn btn-primary" id="btn-nueva-tarjeta">+ Nueva Tarjeta</button>
-      </div>
-      <div id="tarjetas-config-list"></div>
-    </div>
-
-    <!-- Gastos con tarjeta del mes -->
-    <div class="section section-tarjeta">
-      <div class="section-header">
-        <h3 class="section-title"><span class="icon"></span> Gastos con Tarjeta del Mes</h3>
-        <button class="btn btn-primary" id="btn-nuevo-gasto-tarjeta-page">+ Gasto Tarjeta</button>
-      </div>
-      <div class="filtros-bar" id="filtros-tarjetas-gastos">
-        <select id="filtro-tarjeta-categoria">
-          <option value="">Todas las categorias</option>
-        </select>
-        <select id="filtro-tarjeta-tipo">
-          <option value="">Fijo y Variable</option>
-          <option value="Fijo">Fijo</option>
-          <option value="Variable">Variable</option>
-        </select>
-        <select id="filtro-tarjeta-nombre">
-          <option value="">Todas las tarjetas</option>
-        </select>
-        <select id="filtro-tarjeta-pagado">
-          <option value="">Todos</option>
-          <option value="pagado">Pagado</option>
-          <option value="no_pagado">No Pagado</option>
-        </select>
-      </div>
-      <div id="tarjetas-gastos-list"></div>
-    </div>
-
-  </main>
-
-  <!-- ==================== PAGINA: CONFIG FIJOS ==================== -->
-  <main class="main-container page-content" id="page-fijos">
-
-    <h2 class="periodo-titulo">Configuracion de Fijos</h2>
-    <p class="page-description">Los gastos e ingresos fijos se duplican automaticamente al crear un nuevo mes.</p>
-
-    <!-- Gastos Fijos -->
-    <div class="section section-gastos">
-      <div class="section-header">
-        <h3 class="section-title"><span class="icon"></span> Gastos Fijos</h3>
-        <button class="btn btn-primary" id="btn-nuevo-gasto-fijo">+ Nuevo Gasto Fijo</button>
-      </div>
-      <div class="filtros-bar" id="filtros-fijos-gastos">
-        <select id="filtro-fijos-gasto-categoria">
-          <option value="">Todas las categorias</option>
-        </select>
-      </div>
-      <div id="fijos-gastos-list"></div>
-    </div>
-
-    <!-- Ingresos Fijos -->
-    <div class="section section-ingresos">
-      <div class="section-header">
-        <h3 class="section-title"><span class="icon"></span> Ingresos Fijos</h3>
-        <button class="btn btn-primary" id="btn-nuevo-ingreso-fijo">+ Nuevo Ingreso Fijo</button>
-      </div>
-      <div class="filtros-bar" id="filtros-fijos-ingresos">
-        <select id="filtro-fijos-ingreso-categoria">
-          <option value="">Todas las categorias</option>
-        </select>
-      </div>
-      <div id="fijos-ingresos-list"></div>
-    </div>
-
-  </main>
+  </div>
 
   <!-- ==================== MODALES ==================== -->
 
@@ -325,89 +310,6 @@
     </div>
   </div>
 
-  <!-- Modal: Gasto Fijo (Config) -->
-  <div class="modal-overlay" id="modal-gasto-fijo">
-    <div class="modal">
-      <div class="modal-header">
-        <h2 id="modal-gasto-fijo-titulo">Nuevo Gasto Fijo</h2>
-        <button class="modal-close" id="btn-cerrar-modal-gasto-fijo">&times;</button>
-      </div>
-      <form id="form-gasto-fijo">
-        <input type="hidden" name="gasto-fijo-id" id="gasto-fijo-id">
-        <div class="form-group">
-          <label for="gasto-fijo-nombre">Nombre *</label>
-          <input type="text" id="gasto-fijo-nombre" name="gasto-fijo-nombre" required
-            placeholder="Ej: Arriendo, Netflix...">
-        </div>
-        <div class="form-group">
-          <label for="gasto-fijo-monto">Monto *</label>
-          <input type="number" id="gasto-fijo-monto" name="gasto-fijo-monto" required min="0" placeholder="0">
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="gasto-fijo-categoria">Categoria</label>
-            <select id="gasto-fijo-categoria" name="gasto-fijo-categoria"></select>
-          </div>
-          <div class="form-group">
-            <label for="gasto-fijo-tarjeta">Tarjeta</label>
-            <select id="gasto-fijo-tarjeta" name="gasto-fijo-tarjeta"></select>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="gasto-fijo-cuotas">Cuotas</label>
-            <input type="text" id="gasto-fijo-cuotas" name="gasto-fijo-cuotas" placeholder="Ej: 1/6">
-            <span class="form-help">Se incrementa automaticamente cada mes.</span>
-          </div>
-          <div class="form-group">
-            <label for="gasto-fijo-prioridad">Prioridad</label>
-            <select id="gasto-fijo-prioridad" name="gasto-fijo-prioridad">
-              <option value="Alta">Alta</option>
-              <option value="Media" selected>Media</option>
-              <option value="Baja">Baja</option>
-            </select>
-          </div>
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" id="btn-cancelar-gasto-fijo">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Ingreso Fijo (Config) -->
-  <div class="modal-overlay" id="modal-ingreso-fijo">
-    <div class="modal">
-      <div class="modal-header">
-        <h2 id="modal-ingreso-fijo-titulo">Nuevo Ingreso Fijo</h2>
-        <button class="modal-close" id="btn-cerrar-modal-ingreso-fijo">&times;</button>
-      </div>
-      <form id="form-ingreso-fijo">
-        <input type="hidden" name="ingreso-fijo-id" id="ingreso-fijo-id">
-        <div class="form-group">
-          <label for="ingreso-fijo-nombre">Nombre *</label>
-          <input type="text" id="ingreso-fijo-nombre" name="ingreso-fijo-nombre" required
-            placeholder="Ej: Sueldo, Arriendo...">
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="ingreso-fijo-monto">Monto *</label>
-            <input type="number" id="ingreso-fijo-monto" name="ingreso-fijo-monto" required min="0" placeholder="0">
-          </div>
-          <div class="form-group">
-            <label for="ingreso-fijo-categoria">Categoria</label>
-            <select id="ingreso-fijo-categoria" name="ingreso-fijo-categoria"></select>
-          </div>
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" id="btn-cancelar-ingreso-fijo">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Modal: Tarjeta -->
   <div class="modal-overlay" id="modal-tarjeta">
     <div class="modal">
@@ -461,7 +363,7 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="nuevo-mes-anio">Año *</label>
+            <label for="nuevo-mes-anio">Ano *</label>
             <input type="number" id="nuevo-mes-anio" name="nuevo-mes-anio" required min="2020" max="2100"
               placeholder="2026">
           </div>
@@ -505,12 +407,12 @@
   <script src="js/config.js"></script>
   <script src="js/supabase.js"></script>
   <script src="js/utils.js"></script>
+  <script src="js/sidebar.js"></script>
   <script src="js/periodos.js"></script>
   <script src="js/gastos.js"></script>
   <script src="js/ingresos.js"></script>
   <script src="js/graficos.js"></script>
   <script src="js/tarjetas-page.js"></script>
-  <script src="js/fijos-page.js"></script>
   <script src="js/dashboard.js"></script>
 </body>
 

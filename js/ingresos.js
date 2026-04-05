@@ -143,7 +143,7 @@ function renderizarTablaIngresos(ingresos, filtroTipo) {
   const totalMonto = ingresos.reduce((sum, i) => sum + (i.monto || 0), 0);
   html += `<div class="tabla-total">
     <span class="total-label">Total:</span>
-    <span class="total-valor ingreso">${formatearMoneda(totalMonto)}</span>
+    <span class="total-valor">${formatearMoneda(totalMonto)}</span>
   </div>`;
 
   container.innerHTML = html;
@@ -212,7 +212,7 @@ function crearTablaIngresosHTML(ingresos) {
           ${ordenados.map(i => `
             <tr class="${i.recaudado_pagado ? 'row-pagado' : ''}">
               <td>${escaparHTML(i.nombre) || '—'}</td>
-              <td class="monto ingreso">${formatearMoneda(i.monto)}</td>
+              <td class="monto">${formatearMoneda(i.monto)}</td>
               <td><span class="badge">${escaparHTML(i.tipo_de_ingreso) || '—'}</span></td>
               <td><span class="badge badge-${(i.ingreso_fijo_variable || 'variable').toLowerCase()}">${escaparHTML(i.ingreso_fijo_variable) || '—'}</span></td>
               <td>${formatearFecha(i.fecha_ingreso)}</td>

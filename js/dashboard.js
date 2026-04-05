@@ -2,14 +2,18 @@ let paginaActual = 'dashboard';
 
 async function inicializarApp() {
   try {
-    // Guard de sesion: redirigir a login si no hay sesion activa
+    // Auth guard
     const { data: { session } } = await db.auth.getSession();
     if (!session) {
       window.location.href = 'login.html';
       return;
     }
     CONFIG.USER_ID = session.user.id;
-    document.getElementById('user-email').textContent = session.user.email;
+    document.getElementById('user-email-text').textContent = session.user.email;
+
+    // Inject sidebar HTML and initialize sidebar
+    document.getElementById('sidebar').innerHTML = getSidebarHTML();
+    await inicializarSidebar();
 
     await Promise.all([
       cargarPeriodos(),
@@ -26,8 +30,8 @@ async function inicializarApp() {
     actualizarCorteInfo();
     await cargarDashboard();
 
-    // ---- Navegación ----
-    document.querySelectorAll('.nav-tab').forEach(tab => {
+    // ---- Toolbar tabs (General / Tarjetas) ----
+    document.querySelectorAll('.toolbar-tab').forEach(tab => {
       tab.addEventListener('click', () => {
         navegarA(tab.dataset.page);
       });
@@ -72,45 +76,23 @@ async function inicializarApp() {
     document.getElementById('filtro-tarjeta-nombre').addEventListener('change', aplicarFiltrosTarjetas);
     document.getElementById('filtro-tarjeta-pagado').addEventListener('change', aplicarFiltrosTarjetas);
 
-    // ---- Filtros config fijos ----
-    document.getElementById('filtro-fijos-gasto-categoria').addEventListener('change', aplicarFiltrosFijosGastos);
-    document.getElementById('filtro-fijos-ingreso-categoria').addEventListener('change', aplicarFiltrosFijosIngresos);
-
-    // ---- Eventos pagina fijos (modales config) ----
-    document.getElementById('btn-nuevo-gasto-fijo').addEventListener('click', () => abrirModalGastoFijo());
-    document.getElementById('form-gasto-fijo').addEventListener('submit', guardarGastoFijo);
-    document.getElementById('btn-cerrar-modal-gasto-fijo').addEventListener('click', cerrarModalGastoFijo);
-    document.getElementById('btn-cancelar-gasto-fijo').addEventListener('click', cerrarModalGastoFijo);
-
-    document.getElementById('btn-nuevo-ingreso-fijo').addEventListener('click', () => abrirModalIngresoFijo());
-    document.getElementById('form-ingreso-fijo').addEventListener('submit', guardarIngresoFijo);
-    document.getElementById('btn-cerrar-modal-ingreso-fijo').addEventListener('click', cerrarModalIngresoFijo);
-    document.getElementById('btn-cancelar-ingreso-fijo').addEventListener('click', cerrarModalIngresoFijo);
-
-    // ---- Nuevo mes ----
+    // ---- Sidebar action buttons ----
     document.getElementById('btn-nuevo-mes').addEventListener('click', abrirModalNuevoMes);
     document.getElementById('form-nuevo-mes').addEventListener('submit', guardarNuevoMes);
     document.getElementById('btn-cerrar-modal-nuevo-mes').addEventListener('click', cerrarModalNuevoMes);
     document.getElementById('btn-cancelar-nuevo-mes').addEventListener('click', cerrarModalNuevoMes);
 
-    // ---- Cerrar sesion ----
-    document.getElementById('btn-cerrar-sesion').addEventListener('click', async () => {
-      await db.auth.signOut();
-      window.location.href = 'login.html';
-    });
-
-    // ---- Eliminar mes ----
     document.getElementById('btn-eliminar-mes').addEventListener('click', abrirModalEliminarMes);
     document.getElementById('btn-confirmar-eliminar-mes').addEventListener('click', confirmarEliminarMes);
     document.getElementById('btn-cerrar-modal-eliminar-mes').addEventListener('click', cerrarModalEliminarMes);
     document.getElementById('btn-cancelar-eliminar-mes').addEventListener('click', cerrarModalEliminarMes);
 
-    // Cerrar modales con click fuera
-    document.querySelectorAll('.modal-overlay').forEach(modal => {
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-          modal.classList.remove('active');
-        }
+    // ---- Search bar ----
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      const query = e.target.value.toLowerCase();
+      document.querySelectorAll('.page-content.active .data-table tbody tr').forEach(row => {
+        const nombre = row.cells[0]?.textContent?.toLowerCase() || '';
+        row.style.display = nombre.includes(query) ? '' : 'none';
       });
     });
 
@@ -120,40 +102,40 @@ async function inicializarApp() {
   }
 }
 
-// ==================== NAVEGACIÓN ====================
+// ==================== NAVEGACION ====================
 
 function navegarA(pagina) {
   paginaActual = pagina;
 
-  // Actualizar tabs
-  document.querySelectorAll('.nav-tab').forEach(tab => {
+  // Update toolbar tabs
+  document.querySelectorAll('.toolbar-tab').forEach(tab => {
     tab.classList.toggle('active', tab.dataset.page === pagina);
   });
 
-  // Mostrar/ocultar paginas
+  // Show/hide pages
   document.querySelectorAll('.page-content').forEach(page => {
     page.classList.remove('active');
   });
   document.getElementById(`page-${pagina}`).classList.add('active');
 
-  // Cargar contenido de la pagina
+  // Clear search
+  const searchInput = document.getElementById('search-input');
+  if (searchInput) searchInput.value = '';
+
+  // Load page content
   if (pagina === 'dashboard') {
     cargarDashboard();
   } else if (pagina === 'tarjetas') {
     cargarPaginaTarjetas();
-  } else if (pagina === 'fijos') {
-    cargarPaginaFijos();
   }
 }
 
-// Recargar la página activa (útil después de guardar datos)
+// Recargar la pagina activa (util despues de guardar datos)
 async function recargarPaginaActual() {
   if (paginaActual === 'dashboard') {
     await cargarDashboard();
   } else if (paginaActual === 'tarjetas') {
     await cargarPaginaTarjetas();
-  } else if (paginaActual === 'fijos') {
-    await cargarPaginaFijos();
   }
 }
 
@@ -162,13 +144,11 @@ async function recargarPaginaActual() {
 async function cargarDashboard() {
   if (!periodoActual) {
     document.getElementById('page-dashboard').innerHTML =
-      '<p class="empty-msg">No hay periodos registrados. Crea un nuevo mes con el boton "+ Nuevo Mes".</p>';
+      '<p class="empty-msg">No hay periodos registrados. Crea un nuevo mes con el boton "Nuevo Mes" en el menu lateral.</p>';
     return;
   }
 
   const { anio, mes } = periodoActual;
-  document.getElementById('periodo-titulo').textContent =
-    `${nombreMes(mes)} ${anio}`;
 
   // Cargar datos en paralelo
   const [gastos, ingresos, balanceData] = await Promise.all([
@@ -194,10 +174,8 @@ async function cargarDashboard() {
     balance: 0,
   };
 
-  // Actualizar cards
+  // Actualizar cards (3 cards only)
   actualizarCard('card-ingresos', balance.total_ingresos);
-  actualizarCard('card-gastos-sin-tarjeta', balance.total_gastos_sin_tarjeta);
-  actualizarCard('card-gastos-tarjeta', balance.total_gastos_tarjeta);
   actualizarCard('card-total-gastos', balance.total_gastos);
   actualizarCardBalance('card-balance', balance.balance);
 
@@ -229,7 +207,7 @@ function actualizarCardBalance(id, valor) {
   }
 }
 
-// ==================== NUEVO MES (BUG-010) ====================
+// ==================== NUEVO MES ====================
 
 function abrirModalNuevoMes() {
   const modal = document.getElementById('modal-nuevo-mes');
@@ -238,7 +216,7 @@ function abrirModalNuevoMes() {
 
   // Pre-llenar con el mes siguiente al actual
   const hoy = new Date();
-  let mesSugerido = hoy.getMonth() + 2; // getMonth() es 0-based, +1 para actual, +1 para siguiente
+  let mesSugerido = hoy.getMonth() + 2;
   let anioSugerido = hoy.getFullYear();
   if (mesSugerido > 12) {
     mesSugerido = 1;
@@ -262,7 +240,7 @@ async function guardarNuevoMes(e) {
   const anio = Number(form.elements['nuevo-mes-anio'].value);
 
   if (!mes || !anio) {
-    mostrarToast('Completa mes y año', 'error');
+    mostrarToast('Completa mes y ano', 'error');
     return;
   }
 
@@ -275,7 +253,6 @@ async function guardarNuevoMes(e) {
 
   const exito = await asegurarPeriodoExiste(anio, mes);
   if (exito) {
-    // Seleccionar el nuevo periodo
     periodoActual = periodosCache.find(p => p.anio === anio && p.mes === mes);
     renderizarSelectorPeriodo();
     cerrarModalNuevoMes();
@@ -283,5 +260,5 @@ async function guardarNuevoMes(e) {
   }
 }
 
-// Iniciar cuando el DOM esté listo
+// Iniciar cuando el DOM este listo
 document.addEventListener('DOMContentLoaded', inicializarApp);

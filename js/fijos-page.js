@@ -276,7 +276,7 @@ function renderizarTablaIngresosFijos(ingresos) {
           ${ordenados.map(i => `
             <tr>
               <td>${escaparHTML(i.nombre) || '—'}</td>
-              <td class="monto ingreso">${formatearMoneda(i.monto)}</td>
+              <td class="monto">${formatearMoneda(i.monto)}</td>
               <td><span class="badge">${escaparHTML(i.tipo_de_ingreso) || '—'}</span></td>
               <td class="acciones">
                 <button class="btn-icon btn-editar-ingreso-fijo" data-id="${i.id}" title="Editar">
@@ -296,7 +296,7 @@ function renderizarTablaIngresosFijos(ingresos) {
   const totalMonto = ingresos.reduce((sum, i) => sum + (i.monto || 0), 0);
   html += `<div class="tabla-total">
     <span class="total-label">Total:</span>
-    <span class="total-valor ingreso">${formatearMoneda(totalMonto)}</span>
+    <span class="total-valor">${formatearMoneda(totalMonto)}</span>
   </div>`;
 
   container.innerHTML = html;
