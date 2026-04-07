@@ -238,7 +238,7 @@ body {
 }
 
 .toolbar-search input {
-  background: var(--bg-secondary);
+  background: #15152F;
   border: none;
   border-radius: 100px;
   padding: 8px 40px 8px 17px;
@@ -331,7 +331,7 @@ body {
 
 /* Period Selector */
 .periodo-selector {
-  background: var(--bg-secondary);
+  background: #15152F;
   border: 1px solid rgba(255, 255, 255, 0.5);
   color: white;
   padding: 5px 9px;
@@ -525,9 +525,9 @@ body {
 }
 
 .filtros-bar select {
-  background: var(--bg-card);
+  background: #15152F;
   color: var(--text-primary);
-  border: 1px solid var(--bg-card);
+  border: 1px solid #15152F;
   border-radius: var(--radius);
   padding: 6px 12px;
   font-size: 13px;
@@ -980,7 +980,7 @@ body {
 .form-group select {
   width: 100%;
   padding: 10px 14px;
-  background: var(--bg-card);
+  background: #15152F;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text-primary);

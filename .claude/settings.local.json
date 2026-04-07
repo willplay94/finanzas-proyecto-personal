@@ -21,7 +21,8 @@
       "mcp__plugin_figma_figma__use_figma",
       "mcp__plugin_figma_figma__get_screenshot",
       "mcp__plugin_figma_figma__get_design_context",
-      "Bash(ls:*)"
+      "Bash(ls:*)",
+      "mcp__plugin_figma_figma__get_metadata"
     ]
   },
   "enableAllProjectMcpServers": true,
