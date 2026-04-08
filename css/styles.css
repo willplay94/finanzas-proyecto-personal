@@ -854,6 +854,27 @@ body {
   gap: 4px;
 }
 
+.btn-notas {
+  position: relative;
+}
+
+.nota-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: var(--accent);
+  color: white;
+  font-size: 9px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* ==================== CHECKBOX ==================== */
 
 .checkbox-container {
@@ -1015,6 +1036,29 @@ body {
   gap: 12px;
   justify-content: flex-end;
   margin-top: 24px;
+}
+
+#nota-texto {
+  width: 100%;
+  padding: 12px 14px;
+  background: #15152F;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-family: inherit;
+  outline: none;
+  resize: vertical;
+  min-height: 120px;
+  transition: border-color 0.2s;
+}
+
+#nota-texto:focus {
+  border-color: var(--accent);
+}
+
+#nota-texto::placeholder {
+  color: var(--text-muted);
 }
 
 /* ==================== TOAST ==================== */

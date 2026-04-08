@@ -49,6 +49,12 @@ async function inicializarApp() {
     document.getElementById('btn-cancelar-gasto').addEventListener('click', cerrarModalGasto);
     document.getElementById('btn-cancelar-ingreso').addEventListener('click', cerrarModalIngreso);
 
+    // ---- Eventos modal de notas ----
+    document.getElementById('btn-cerrar-modal-notas').addEventListener('click', cerrarModalNotas);
+    document.getElementById('btn-cancelar-nota').addEventListener('click', cerrarModalNotas);
+    document.getElementById('btn-guardar-nota').addEventListener('click', guardarNota);
+    document.getElementById('btn-eliminar-nota').addEventListener('click', eliminarNota);
+
     // Actualizar info de periodo al cambiar fecha o tarjeta
     document.getElementById('gasto-fecha').addEventListener('change', actualizarInfoPeriodoGasto);
     document.getElementById('gasto-tarjeta').addEventListener('change', actualizarInfoPeriodoGasto);
@@ -137,6 +143,69 @@ async function recargarPaginaActual() {
   } else if (paginaActual === 'tarjetas') {
     await cargarPaginaTarjetas();
   }
+}
+
+// ==================== NOTAS ====================
+
+function abrirModalNotas(id, tipo) {
+  const overlay = document.getElementById('modal-notas');
+  const textarea = document.getElementById('nota-texto');
+  const btnEliminar = document.getElementById('btn-eliminar-nota');
+
+  document.getElementById('nota-registro-id').value = id;
+  document.getElementById('nota-registro-tipo').value = tipo;
+
+  // Buscar nota existente en cache
+  let registro = null;
+  if (tipo === 'gasto') {
+    registro = gastosMesCache.find(g => g.id === id) || gastosTarjetaCache.find(g => g.id === id);
+  } else {
+    registro = ingresosMesCache.find(i => i.id === id);
+  }
+
+  const notaExistente = registro ? registro.notas : '';
+  textarea.value = notaExistente || '';
+  btnEliminar.style.display = notaExistente ? 'inline-flex' : 'none';
+
+  overlay.classList.add('active');
+  textarea.focus();
+}
+
+function cerrarModalNotas() {
+  document.getElementById('modal-notas').classList.remove('active');
+}
+
+async function guardarNota() {
+  const id = document.getElementById('nota-registro-id').value;
+  const tipo = document.getElementById('nota-registro-tipo').value;
+  const texto = document.getElementById('nota-texto').value.trim();
+  const tabla = tipo === 'gasto' ? 'gastos' : 'ingresos';
+
+  const { error } = await db.from(tabla).update({ notas: texto || null }).eq('id', id);
+  if (error) {
+    mostrarToast('Error al guardar nota', 'error');
+    return;
+  }
+
+  mostrarToast('Nota guardada');
+  cerrarModalNotas();
+  await recargarPaginaActual();
+}
+
+async function eliminarNota() {
+  const id = document.getElementById('nota-registro-id').value;
+  const tipo = document.getElementById('nota-registro-tipo').value;
+  const tabla = tipo === 'gasto' ? 'gastos' : 'ingresos';
+
+  const { error } = await db.from(tabla).update({ notas: null }).eq('id', id);
+  if (error) {
+    mostrarToast('Error al eliminar nota', 'error');
+    return;
+  }
+
+  mostrarToast('Nota eliminada');
+  cerrarModalNotas();
+  await recargarPaginaActual();
 }
 
 // ==================== DASHBOARD ====================
