@@ -187,6 +187,8 @@ async function guardarNota() {
     return;
   }
 
+  sincronizarNotaEnCaches(id, tipo, texto || null);
+
   mostrarToast('Nota guardada');
   cerrarModalNotas();
   await recargarPaginaActual();
@@ -203,9 +205,23 @@ async function eliminarNota() {
     return;
   }
 
+  sincronizarNotaEnCaches(id, tipo, null);
+
   mostrarToast('Nota eliminada');
   cerrarModalNotas();
   await recargarPaginaActual();
+}
+
+function sincronizarNotaEnCaches(id, tipo, nuevoTexto) {
+  if (tipo === 'gasto') {
+    const reg1 = gastosMesCache.find(g => g.id === id);
+    if (reg1) reg1.notas = nuevoTexto;
+    const reg2 = gastosTarjetaCache.find(g => g.id === id);
+    if (reg2) reg2.notas = nuevoTexto;
+  } else {
+    const reg = ingresosMesCache.find(i => i.id === id);
+    if (reg) reg.notas = nuevoTexto;
+  }
 }
 
 // ==================== DASHBOARD ====================
