@@ -227,11 +227,17 @@ function sincronizarNotaEnCaches(id, tipo, nuevoTexto) {
 // ==================== DASHBOARD ====================
 
 async function cargarDashboard() {
+  const emptyMsg = document.getElementById('dashboard-empty-msg');
+  const sections = document.querySelectorAll('#page-dashboard .cards-grid, #page-dashboard .charts-grid, #page-dashboard .section');
+
   if (!periodoActual) {
-    document.getElementById('page-dashboard').innerHTML =
-      '<p class="empty-msg">No hay periodos registrados. Crea un nuevo mes con el boton "Nuevo Mes" en el menu lateral.</p>';
+    sections.forEach(s => s.style.display = 'none');
+    if (emptyMsg) emptyMsg.style.display = 'flex';
     return;
   }
+
+  if (emptyMsg) emptyMsg.style.display = 'none';
+  sections.forEach(s => s.style.display = '');
 
   const { anio, mes } = periodoActual;
 

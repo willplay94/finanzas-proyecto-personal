@@ -1101,6 +1101,29 @@ body {
   font-size: 0.9rem;
 }
 
+.welcome-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+}
+
+.welcome-content {
+  text-align: center;
+  max-width: 440px;
+  color: var(--text-secondary);
+}
+
+.welcome-content h2 {
+  margin-bottom: 16px;
+  color: var(--text-primary);
+}
+
+.welcome-content p {
+  line-height: 1.7;
+  margin-bottom: 8px;
+}
+
 /* ==================== FIJOS PAGE ==================== */
 
 .periodo-titulo {

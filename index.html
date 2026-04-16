@@ -49,6 +49,16 @@
       <!-- ==================== PAGINA: DASHBOARD ==================== -->
       <main class="page-content active" id="page-dashboard">
 
+        <!-- Bienvenida (usuario nuevo sin periodos) -->
+        <div id="dashboard-empty-msg" class="welcome-screen" style="display:none;">
+          <div class="welcome-content">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <h2>Bienvenido a Finanzas Personales</h2>
+            <p>Para comenzar, configura tus ingresos y gastos fijos. Luego crea tu primer mes con el boton <strong>"Nuevo Mes"</strong> en el menu lateral.</p>
+            <a href="pages/gastos-fijos.html" class="btn btn-primary" style="margin-top:16px;">Configurar Elementos Fijos</a>
+          </div>
+        </div>
+
         <!-- Cards de resumen -->
         <div class="cards-grid">
           <div class="summary-card" id="card-ingresos">
