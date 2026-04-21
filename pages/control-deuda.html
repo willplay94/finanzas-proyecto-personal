@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Control de Deuda - Finanzas Personales</title>
+  <title>Control de suscripciones y deuda - Finanzas Personales</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
@@ -30,8 +30,45 @@
 
     <div class="content-area">
       <main class="page-content active">
-        <h2 class="periodo-titulo">Control de Deuda</h2>
-        <p class="empty-msg">Proximamente...</p>
+
+        <h2 class="periodo-titulo">Control de suscripciones y deuda</h2>
+        <p class="page-description">Seguimiento del progreso de tus cuotas activas y de tus suscripciones recurrentes.</p>
+
+        <!-- Resumen rapido -->
+        <div class="summary-grid summary-grid-compact">
+          <div class="summary-card">
+            <span class="summary-card-label">Deudas activas</span>
+            <span class="summary-card-value" id="resumen-deudas-count">0</span>
+            <span class="summary-card-sub" id="resumen-deudas-pendiente">Pendiente: —</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-card-label">Suscripciones</span>
+            <span class="summary-card-value" id="resumen-susc-count">0</span>
+            <span class="summary-card-sub" id="resumen-susc-mensual">Mensual: —</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-card-label">Costo anual suscripciones</span>
+            <span class="summary-card-value" id="resumen-susc-anual">—</span>
+            <span class="summary-card-sub">Proyectado (x12)</span>
+          </div>
+        </div>
+
+        <!-- Seccion: Deudas activas -->
+        <div class="section section-deudas">
+          <div class="section-header">
+            <h3 class="section-title">Deudas activas</h3>
+          </div>
+          <div id="deudas-list"></div>
+        </div>
+
+        <!-- Seccion: Suscripciones -->
+        <div class="section section-suscripciones">
+          <div class="section-header">
+            <h3 class="section-title">Suscripciones</h3>
+          </div>
+          <div id="suscripciones-list"></div>
+        </div>
+
       </main>
     </div>
 
@@ -44,14 +81,22 @@
   <script src="../js/supabase.js"></script>
   <script src="../js/utils.js"></script>
   <script src="../js/sidebar.js"></script>
+  <script src="../js/control-deuda.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
-      const { data: { session } } = await db.auth.getSession();
-      if (!session) { window.location.href = '../login.html'; return; }
-      CONFIG.USER_ID = session.user.id;
-      document.getElementById('user-email-text').textContent = session.user.email;
-      document.getElementById('sidebar').innerHTML = getSidebarHTML();
-      await inicializarSidebar();
+      try {
+        const { data: { session } } = await db.auth.getSession();
+        if (!session) { window.location.href = '../login.html'; return; }
+        CONFIG.USER_ID = session.user.id;
+        document.getElementById('user-email-text').textContent = session.user.email;
+        document.getElementById('sidebar').innerHTML = getSidebarHTML();
+        await inicializarSidebar();
+
+        await cargarControlDeuda();
+      } catch (err) {
+        console.error('Error inicializando control de deuda:', err);
+        mostrarToast('Error al cargar la pagina', 'error');
+      }
     });
   </script>
 </body>
