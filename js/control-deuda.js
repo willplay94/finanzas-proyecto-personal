@@ -40,7 +40,7 @@ function renderizarDeudas(deudas) {
 
   const cards = deudas.map(d => {
     const cuota = parsearCuotas(d.cuotas);
-    const pagadas = Math.max(cuota.actual - 1, 0);
+    const pagadas = Math.min(cuota.actual, cuota.total);
     const total = cuota.total;
     const monto = Number(d.monto) || 0;
     const totalDeuda = monto * total;
@@ -144,7 +144,7 @@ function renderizarResumen(deudas, suscripciones) {
   const pendienteDeudas = deudas.reduce((sum, d) => {
     const cuota = parsearCuotas(d.cuotas);
     if (!cuota) return sum;
-    const pagadas = Math.max(cuota.actual - 1, 0);
+    const pagadas = Math.min(cuota.actual, cuota.total);
     const monto = Number(d.monto) || 0;
     return sum + monto * (cuota.total - pagadas);
   }, 0);

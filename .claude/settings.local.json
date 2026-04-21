@@ -22,7 +22,9 @@
       "mcp__plugin_figma_figma__get_screenshot",
       "mcp__plugin_figma_figma__get_design_context",
       "Bash(ls:*)",
-      "mcp__plugin_figma_figma__get_metadata"
+      "mcp__plugin_figma_figma__get_metadata",
+      "mcp__9215b50a-cd1e-49e7-93f5-4649322a13db__notion-search",
+      "mcp__9215b50a-cd1e-49e7-93f5-4649322a13db__notion-fetch"
     ]
   },
   "enableAllProjectMcpServers": true,
