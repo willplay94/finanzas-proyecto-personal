@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gastos anuales - Finanzas Personales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+
+<body>
+
+  <div class="app-layout">
+
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <span class="user-email" id="user-email">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="user-email-text"></span>
+        </span>
+      </div>
+      <div class="top-bar-right">
+        <button class="btn btn-outline" id="btn-cerrar-sesion">Cerrar Sesion</button>
+      </div>
+    </header>
+
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="content-area">
+      <main class="page-content active">
+
+        <h2 class="periodo-titulo">Gastos anuales</h2>
+        <p class="page-description">Registra gastos que se pagan 1 vez al año y configura un plan de pago diferido por meses. Los pagos configurados aparecen como gastos fijos con categoría "Gasto anual".</p>
+
+        <div class="summary-grid summary-grid-compact">
+          <div class="summary-card">
+            <span class="summary-card-label">Gastos anuales</span>
+            <span class="summary-card-value" id="resumen-ganuales-count">0</span>
+            <span class="summary-card-sub" id="resumen-ganuales-total">Total: —</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-card-label">Pagado hasta hoy</span>
+            <span class="summary-card-value" id="resumen-ganuales-pagado">—</span>
+            <span class="summary-card-sub">Suma de cuotas marcadas pagadas</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-card-label">Pendiente</span>
+            <span class="summary-card-value" id="resumen-ganuales-pendiente">—</span>
+            <span class="summary-card-sub">Lo que falta por pagar</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-header">
+            <h3 class="section-title">Mis gastos anuales</h3>
+            <button class="btn btn-primary" id="btn-nuevo-ganual">+ Nuevo gasto anual</button>
+          </div>
+          <div id="ganuales-list"></div>
+        </div>
+
+      </main>
+    </div>
+
+  </div>
+
+  <!-- Modal: crear / editar gasto anual -->
+  <div class="modal-overlay" id="modal-ganual">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 id="modal-ganual-titulo">Nuevo gasto anual</h3>
+        <button class="btn-close" type="button" id="btn-cerrar-ganual">&times;</button>
+      </div>
+      <form id="form-ganual" class="modal-form">
+        <input type="hidden" name="ganual-id" id="ganual-id">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nombre *</label>
+            <input type="text" name="ganual-nombre" id="ganual-nombre" required>
+          </div>
+          <div class="form-group">
+            <label>Monto total *</label>
+            <input type="number" name="ganual-monto" id="ganual-monto" min="0" step="1" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Fecha de vencimiento</label>
+            <input type="date" name="ganual-fecha" id="ganual-fecha">
+          </div>
+          <div class="form-group">
+            <label>Notas</label>
+            <input type="text" name="ganual-notas" id="ganual-notas">
+          </div>
+        </div>
+
+        <div class="plan-section">
+          <div class="plan-header">
+            <h4>Plan de pago diferido</h4>
+            <div class="plan-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-distribuir-ganual">Distribuir automáticamente</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-agregar-cuota-ganual">+ Agregar cuota</button>
+            </div>
+          </div>
+          <p class="plan-help">Configura en qué meses se pagará y con qué monto. La suma de cuotas debe coincidir con el monto total.</p>
+
+          <div class="plan-config">
+            <label>Distribuir en</label>
+            <input type="number" id="plan-num-cuotas" min="1" max="24" value="3" style="width: 80px;">
+            <label>cuotas desde</label>
+            <select id="plan-mes-inicio">
+              <option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option>
+              <option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option>
+              <option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option>
+              <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+            </select>
+            <input type="number" id="plan-anio-inicio" min="2020" max="2100" style="width: 100px;">
+          </div>
+
+          <div id="plan-cuotas-list"></div>
+
+          <div class="plan-totales">
+            <span>Suma de cuotas: <strong id="plan-suma">$0</strong></span>
+            <span id="plan-diff" class="plan-diff"></span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="btn-cancelar-ganual">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/gastos-anuales.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const { data: { session } } = await db.auth.getSession();
+        if (!session) { window.location.href = '../login.html'; return; }
+        CONFIG.USER_ID = session.user.id;
+        document.getElementById('user-email-text').textContent = session.user.email;
+        document.getElementById('sidebar').innerHTML = getSidebarHTML();
+        await inicializarSidebar();
+
+        await inicializarGastosAnuales();
+      } catch (err) {
+        console.error('Error inicializando gastos anuales:', err);
+        mostrarToast('Error al cargar la pagina', 'error');
+      }
+    });
+  </script>
+</body>
+
+</html>

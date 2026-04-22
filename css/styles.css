@@ -1379,3 +1379,314 @@ body {
   }
 }
 
+/* ==================== GASTOS ANUALES ==================== */
+
+.ganuales-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 16px;
+}
+
+.ganual-card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform 0.2s;
+}
+
+.ganual-card:hover { transform: translateY(-2px); }
+
+.ganual-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ganual-card-title h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: var(--text-primary);
+}
+
+.ganual-card-venc {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ganual-card-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.ganual-card-montos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.ganual-card-montos > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ganual-card-montos .label {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.ganual-card-montos .valor {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ganual-card-montos .valor.ingreso { color: var(--green); }
+.ganual-card-montos .valor.gasto { color: var(--red); }
+
+.ganual-card-notas {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-style: italic;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+
+.ganual-plan-details {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.ganual-plan-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-secondary);
+  user-select: none;
+}
+
+.ganual-plan-details[open] summary { margin-bottom: 8px; }
+
+.data-table-compact th,
+.data-table-compact td {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+/* Modal ancho para planes */
+.modal-wide {
+  max-width: 720px;
+}
+
+/* Plan de pago diferido */
+.plan-section {
+  margin-top: 18px;
+  padding: 14px;
+  background: var(--bg-hover);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plan-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.plan-header h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.plan-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.plan-help {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.plan-config {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.plan-config input,
+.plan-config select {
+  padding: 6px 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.plan-cuota-fila {
+  display: grid;
+  grid-template-columns: 1fr 100px 1fr 32px;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0;
+}
+
+.plan-cuota-fila select,
+.plan-cuota-fila input {
+  padding: 6px 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.plan-totales {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.plan-diff { font-size: 12px; font-weight: 500; }
+.plan-diff.ok { color: var(--green); }
+.plan-diff.warn { color: var(--yellow, #F59E0B); }
+.plan-diff.err { color: var(--red); }
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.btn-bloqueado {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-bloqueado:hover {
+  opacity: 0.6;
+}
+
+/* ---- Fila de gasto fijo pendiente (plan anual con mes aún no creado) ---- */
+.data-table tbody tr.fijo-pendiente {
+  background: rgba(234, 179, 8, 0.10);
+}
+
+.data-table tbody tr.fijo-pendiente:hover {
+  background: rgba(234, 179, 8, 0.16);
+}
+
+.data-table tbody tr.fijo-pendiente td {
+  color: var(--text-primary, inherit);
+}
+
+.badge-pendiente {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(234, 179, 8, 0.20);
+  color: var(--yellow, #EAB308);
+  border: 1px solid rgba(234, 179, 8, 0.35);
+}
+
+.acciones-hint {
+  font-size: 11px;
+  color: var(--text-secondary, #94A3B8);
+  font-style: italic;
+}
+
+.total-pendiente {
+  margin-left: 12px;
+  color: var(--yellow, #EAB308);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---- Banner: planes anuales pendientes ---- */
+.banner-pendientes {
+  background: rgba(234, 179, 8, 0.08);
+  border-left: 4px solid var(--yellow, #EAB308);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+}
+
+.banner-pendientes-header {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  color: var(--yellow, #EAB308);
+  margin-bottom: 10px;
+}
+
+.banner-pendientes-header svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.banner-pendientes-header strong {
+  display: block;
+  color: var(--text-primary, inherit);
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.banner-pendientes-desc {
+  margin: 0;
+  color: var(--text-secondary, #94A3B8);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.banner-pendientes-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.banner-pendientes-item {
+  font-size: 13px;
+  color: var(--text-primary, inherit);
+}
+
+.banner-pendientes-meta {
+  color: var(--text-secondary, #94A3B8);
+  margin-left: 4px;
+}
+
+@media (max-width: 600px) {
+  .ganual-card-montos {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .plan-cuota-fila {
+    grid-template-columns: 1fr 1fr 1fr 32px;
+  }
+}
+

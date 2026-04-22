@@ -2,12 +2,77 @@
 
 let gastosFijosCache = [];
 let ingresosFijosCache = [];
+let planesPendientesCache = [];
 
 async function cargarPaginaFijos() {
+  // Planes pendientes primero para que renderizarTablaGastosFijos los incluya.
+  await cargarPlanesPendientes();
   await Promise.all([
     cargarGastosFijos(),
     cargarIngresosFijos(),
   ]);
+}
+
+// ==================== BANNER: PLANES ANUALES PENDIENTES ====================
+
+async function cargarPlanesPendientes() {
+  const [{ data: planes, error: errPlan }, { data: gastosVinc, error: errGasto }] = await Promise.all([
+    db.from('gastos_anuales_plan')
+      .select('id, mes_periodo, anio_periodo, monto, gasto_anual_id, gastos_anuales!inner(id, nombre, user_id)')
+      .eq('gastos_anuales.user_id', CONFIG.USER_ID)
+      .order('anio_periodo', { ascending: true })
+      .order('mes_periodo', { ascending: true }),
+    db.from('gastos')
+      .select('gasto_anual_id, mes_periodo, anio_periodo')
+      .eq('user_id', CONFIG.USER_ID)
+      .not('gasto_anual_id', 'is', null),
+  ]);
+
+  if (errPlan || errGasto) {
+    console.error('Error cargando planes pendientes:', errPlan || errGasto);
+    return;
+  }
+
+  const materializados = new Set(
+    (gastosVinc || []).map(g => `${g.gasto_anual_id}|${g.anio_periodo}|${g.mes_periodo}`)
+  );
+
+  const pendientes = (planes || []).filter(p =>
+    !materializados.has(`${p.gasto_anual_id}|${p.anio_periodo}|${p.mes_periodo}`)
+  );
+
+  planesPendientesCache = pendientes;
+  renderizarBannerPlanesPendientes(pendientes);
+}
+
+function renderizarBannerPlanesPendientes(pendientes) {
+  const banner = document.getElementById('banner-planes-pendientes');
+  if (!banner) return;
+
+  if (!pendientes.length) {
+    banner.style.display = 'none';
+    banner.innerHTML = '';
+    return;
+  }
+
+  const items = pendientes.map(p => `
+    <li class="banner-pendientes-item">
+      <strong>${escaparHTML(p.gastos_anuales.nombre)}</strong>
+      <span class="banner-pendientes-meta">· ${nombreMes(p.mes_periodo)} ${p.anio_periodo} · ${formatearMoneda(p.monto)}</span>
+    </li>
+  `).join('');
+
+  banner.innerHTML = `
+    <div class="banner-pendientes-header">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <div>
+        <strong>Planes anuales pendientes</strong>
+        <p class="banner-pendientes-desc">Estos pagos se agregarán automáticamente cuando crees el mes correspondiente.</p>
+      </div>
+    </div>
+    <ul class="banner-pendientes-list">${items}</ul>
+  `;
+  banner.style.display = '';
 }
 
 // ==================== GASTOS FIJOS ====================
@@ -45,12 +110,51 @@ function aplicarFiltrosFijosGastos() {
 
 function renderizarTablaGastosFijos(gastos) {
   const container = document.getElementById('fijos-gastos-list');
-  if (!gastos.length) {
+  const pendientes = planesPendientesCache || [];
+
+  if (!gastos.length && !pendientes.length) {
     container.innerHTML = '<p class="empty-msg">No hay gastos fijos configurados</p>';
     return;
   }
 
   const ordenados = [...gastos].sort((a, b) => (b.monto || 0) - (a.monto || 0));
+  const pendientesOrdenados = [...pendientes].sort((a, b) =>
+    a.anio_periodo - b.anio_periodo || a.mes_periodo - b.mes_periodo
+  );
+
+  const filasNormales = ordenados.map(g => `
+    <tr>
+      <td>${escaparHTML(g.nombre) || '—'}</td>
+      <td class="monto">${formatearMoneda(g.monto)}</td>
+      <td><span class="badge">${escaparHTML(g.tipo_de_gasto) || '—'}</span></td>
+      <td>${g.gastos_con_tarjeta ? `<span class="badge badge-tarjeta">${escaparHTML(g.gastos_con_tarjeta)}</span>` : 'Sin tarjeta'}</td>
+      <td>${renderizarCuotaBadge(g.cuotas)}</td>
+      <td><span class="badge badge-${(g.prioridad || 'media').toLowerCase()}">${escaparHTML(g.prioridad) || '—'}</span></td>
+      <td class="acciones">
+        <button class="btn-icon btn-editar-gasto-fijo" data-id="${g.id}" title="Editar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="btn-icon btn-eliminar btn-eliminar-gasto-fijo" data-id="${g.id}" title="Eliminar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </td>
+    </tr>
+  `).join('');
+
+  const filasPendientes = pendientesOrdenados.map(p => `
+    <tr class="fijo-pendiente" title="Se creará automáticamente cuando el mes exista">
+      <td>
+        ${escaparHTML(p.gastos_anuales.nombre)}
+        <span class="badge badge-pendiente">Pendiente · ${nombreMes(p.mes_periodo)} ${p.anio_periodo}</span>
+      </td>
+      <td class="monto">${formatearMoneda(p.monto)}</td>
+      <td><span class="badge">Gasto anual</span></td>
+      <td>Sin tarjeta</td>
+      <td>—</td>
+      <td>—</td>
+      <td class="acciones"><span class="acciones-hint">Gestionar desde Gastos anuales</span></td>
+    </tr>
+  `).join('');
 
   let html = `
     <div class="table-responsive">
@@ -67,33 +171,18 @@ function renderizarTablaGastosFijos(gastos) {
           </tr>
         </thead>
         <tbody>
-          ${ordenados.map(g => `
-            <tr>
-              <td>${escaparHTML(g.nombre) || '—'}</td>
-              <td class="monto">${formatearMoneda(g.monto)}</td>
-              <td><span class="badge">${escaparHTML(g.tipo_de_gasto) || '—'}</span></td>
-              <td>${g.gastos_con_tarjeta ? `<span class="badge badge-tarjeta">${escaparHTML(g.gastos_con_tarjeta)}</span>` : 'Sin tarjeta'}</td>
-              <td>${renderizarCuotaBadge(g.cuotas)}</td>
-              <td><span class="badge badge-${(g.prioridad || 'media').toLowerCase()}">${escaparHTML(g.prioridad) || '—'}</span></td>
-              <td class="acciones">
-                <button class="btn-icon btn-editar-gasto-fijo" data-id="${g.id}" title="Editar">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                </button>
-                <button class="btn-icon btn-eliminar btn-eliminar-gasto-fijo" data-id="${g.id}" title="Eliminar">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                </button>
-              </td>
-            </tr>
-          `).join('')}
+          ${filasNormales}
+          ${filasPendientes}
         </tbody>
       </table>
     </div>`;
 
-  // Total
   const totalMonto = gastos.reduce((sum, g) => sum + (g.monto || 0), 0);
+  const totalPendiente = pendientes.reduce((sum, p) => sum + Number(p.monto || 0), 0);
   html += `<div class="tabla-total">
     <span class="total-label">Total:</span>
     <span class="total-valor">${formatearMoneda(totalMonto)}</span>
+    ${totalPendiente > 0 ? `<span class="total-pendiente">+ ${formatearMoneda(totalPendiente)} pendiente</span>` : ''}
   </div>`;
 
   container.innerHTML = html;

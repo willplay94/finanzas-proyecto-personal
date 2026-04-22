@@ -290,7 +290,7 @@ function crearTablaGastosUnificadaHTML(gastos) {
                 <button class="btn-icon btn-editar" data-id="${g.id}" title="Editar">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                 </button>
-                <button class="btn-icon btn-eliminar" data-id="${g.id}" title="Eliminar">
+                <button class="btn-icon btn-eliminar ${g.gasto_anual_id ? 'btn-bloqueado' : ''}" data-id="${g.id}" ${g.gasto_anual_id ? `data-ganual="${g.gasto_anual_id}"` : ''} title="${g.gasto_anual_id ? 'Eliminar desde Gastos anuales' : 'Eliminar'}">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                 </button>
               </td>
@@ -339,7 +339,7 @@ function crearTablaGastosHTML(gastos) {
                 <button class="btn-icon btn-editar" data-id="${g.id}" title="Editar">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                 </button>
-                <button class="btn-icon btn-eliminar" data-id="${g.id}" title="Eliminar">
+                <button class="btn-icon btn-eliminar ${g.gasto_anual_id ? 'btn-bloqueado' : ''}" data-id="${g.id}" ${g.gasto_anual_id ? `data-ganual="${g.gasto_anual_id}"` : ''} title="${g.gasto_anual_id ? 'Eliminar desde Gastos anuales' : 'Eliminar'}">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                 </button>
               </td>
@@ -392,7 +392,7 @@ function crearTablaGastosTarjetaHTML(gastos) {
                 <button class="btn-icon btn-editar" data-id="${g.id}" title="Editar">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                 </button>
-                <button class="btn-icon btn-eliminar" data-id="${g.id}" title="Eliminar">
+                <button class="btn-icon btn-eliminar ${g.gasto_anual_id ? 'btn-bloqueado' : ''}" data-id="${g.id}" ${g.gasto_anual_id ? `data-ganual="${g.gasto_anual_id}"` : ''} title="${g.gasto_anual_id ? 'Eliminar desde Gastos anuales' : 'Eliminar'}">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                 </button>
               </td>
@@ -443,6 +443,10 @@ function agregarEventosGastos(container) {
 
   container.querySelectorAll('.btn-eliminar').forEach(btn => {
     btn.addEventListener('click', async () => {
+      if (btn.dataset.ganual) {
+        mostrarToast('Este gasto proviene de un plan anual. Elimínalo desde Gastos anuales.', 'error');
+        return;
+      }
       if (confirm('Eliminar este gasto?')) {
         await eliminarGasto(btn.dataset.id);
         await recargarPaginaActual();
