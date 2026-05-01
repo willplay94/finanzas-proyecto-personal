@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Settings - Finanzas Personales</title>
+  <title>Ajustes — Finanzas Personales</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
@@ -16,25 +16,152 @@
 
     <header class="top-bar">
       <div class="top-bar-left">
+        <button class="btn-hamburger" id="btn-hamburger" aria-label="Abrir menú">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
         <span class="user-email" id="user-email">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <span id="user-email-text"></span>
         </span>
       </div>
       <div class="top-bar-right">
-        <button class="btn btn-outline" id="btn-cerrar-sesion">Cerrar Sesion</button>
+        <button class="btn btn-outline" id="btn-cerrar-sesion">Cerrar Sesión</button>
       </div>
     </header>
 
     <aside class="sidebar" id="sidebar"></aside>
 
     <div class="content-area">
-      <main class="page-content active">
-        <h2 class="periodo-titulo">Settings</h2>
-        <p class="empty-msg">Proximamente...</p>
+      <main class="page-content active settings-grid">
+
+        <h2 class="page-title">Ajustes</h2>
+        <p class="page-description">Configurá tu cuenta, preferencias y las categorías que usás en gastos e ingresos.</p>
+
+        <!-- ============== PERFIL ============== -->
+        <div class="section">
+          <h3 class="section-title" style="margin-bottom:14px;">Perfil</h3>
+          <div class="profile-row">
+            <div class="profile-avatar" id="profile-avatar">·</div>
+            <div>
+              <div class="profile-info-name" id="profile-info-name">—</div>
+              <div class="profile-info-meta" id="profile-info-meta">—</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-outline" disabled title="Próximamente">Cambiar contraseña</button>
+          </div>
+        </div>
+
+        <!-- ============== PREFERENCIAS ============== -->
+        <div class="section">
+          <h3 class="section-title" style="margin-bottom:6px;">Preferencias</h3>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Modo oscuro</div>
+              <div class="settings-row-help">Recomendado para esta paleta.</div>
+            </div>
+            <div class="settings-row-control">
+              <label class="toggle">
+                <input type="checkbox" id="pref-dark-mode">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============== CATEGORIAS DE GASTO ============== -->
+        <div class="section">
+          <div class="section-header">
+            <div>
+              <h3 class="section-title">Categorías de gasto</h3>
+              <div class="section-subtitle">Editar el nombre o el color las propaga a todos los gastos que las usan.</div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-nueva-categoria-gasto">+ Nueva</button>
+          </div>
+          <div id="categorias-gasto-list"></div>
+        </div>
+
+        <!-- ============== CATEGORIAS DE INGRESO ============== -->
+        <div class="section">
+          <div class="section-header">
+            <div>
+              <h3 class="section-title">Categorías de ingreso</h3>
+              <div class="section-subtitle">Lo mismo: cualquier renombrado o eliminación se aplica a los ingresos asociados.</div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-nueva-categoria-ingreso">+ Nueva</button>
+          </div>
+          <div id="categorias-ingreso-list"></div>
+        </div>
+
+        <!-- ============== ZONA PELIGROSA ============== -->
+        <div class="section danger-zone">
+          <h3 class="section-title">Zona peligrosa</h3>
+          <p class="warning-detail" style="margin:6px 0 14px;">Estas acciones no se pueden deshacer.</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div>
+              <div style="font-weight:500;">Eliminar mi cuenta</div>
+              <div style="font-size:11.5px;color:var(--text-muted);">Borra todos tus datos. No se puede deshacer.</div>
+            </div>
+            <button class="btn btn-danger" disabled title="Próximamente">Eliminar cuenta</button>
+          </div>
+        </div>
+
       </main>
     </div>
 
+  </div>
+
+  <!-- ============== MODAL: CATEGORIA (crear/editar) ============== -->
+  <div class="modal-overlay" id="modal-categoria">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-categoria-titulo">Nueva categoría</h2>
+        <button class="modal-close" id="btn-cerrar-modal-categoria">&times;</button>
+      </div>
+      <form id="form-categoria">
+        <input type="hidden" name="categoria-id" id="categoria-id">
+        <input type="hidden" name="categoria-tipo" id="categoria-tipo">
+        <div class="form-group">
+          <label for="categoria-nombre">Nombre *</label>
+          <input type="text" id="categoria-nombre" name="categoria-nombre" required placeholder="Ej: Mascotas, Educación...">
+          <span class="form-help accent" id="categoria-nombre-help" style="display:none;">
+            Si renombrás, todos los registros que usen esta categoría se actualizarán automáticamente.
+          </span>
+        </div>
+        <div class="form-group">
+          <label for="categoria-color">Color</label>
+          <input type="color" id="categoria-color" name="categoria-color" value="#3B82F6">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="btn-cancelar-categoria">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============== MODAL: ELIMINAR CATEGORIA (con reasignación) ============== -->
+  <div class="modal-overlay" id="modal-eliminar-categoria">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Eliminar categoría</h2>
+        <button class="modal-close" id="btn-cerrar-modal-eliminar-categoria">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="warning-text" id="eliminar-categoria-warning">¿Eliminar la categoría?</p>
+        <p class="warning-detail" id="eliminar-categoria-detail">Esta acción no se puede deshacer.</p>
+        <div class="form-group" id="reasignar-group" style="margin-top:14px;">
+          <label for="reasignar-destino">Mover los registros a:</label>
+          <select id="reasignar-destino"></select>
+          <span class="form-help">Si elegís "Sin categoría", los registros quedarán sin asignar.</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btn-cancelar-eliminar-categoria">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="btn-confirmar-eliminar-categoria">Eliminar</button>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast"></div>
@@ -44,14 +171,39 @@
   <script src="../js/supabase.js"></script>
   <script src="../js/utils.js"></script>
   <script src="../js/sidebar.js"></script>
+  <script src="../js/categorias-page.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const { data: { session } } = await db.auth.getSession();
       if (!session) { window.location.href = '../login.html'; return; }
       CONFIG.USER_ID = session.user.id;
-      document.getElementById('user-email-text').textContent = session.user.email;
+
+      const email = session.user.email || '';
+      document.getElementById('user-email-text').textContent = email;
+      document.getElementById('profile-info-name').textContent = email.split('@')[0] || 'Usuario';
+      document.getElementById('profile-info-meta').textContent = email;
+      document.getElementById('profile-avatar').textContent = (email[0] || 'U').toUpperCase();
+
       document.getElementById('sidebar').innerHTML = getSidebarHTML();
       await inicializarSidebar();
+
+      // Sync settings page dark-mode toggle with the global one
+      const prefDark = document.getElementById('pref-dark-mode');
+      const isDark = !document.body.classList.contains('light-mode');
+      prefDark.checked = isDark;
+      prefDark.addEventListener('change', (e) => {
+        const next = e.target.checked;
+        document.body.classList.toggle('light-mode', !next);
+        localStorage.setItem('darkMode', String(next));
+        document.dispatchEvent(new CustomEvent('themechange', { detail: { dark: next } }));
+      });
+      // React to theme changes from the sidebar toggle
+      document.addEventListener('themechange', (e) => {
+        prefDark.checked = !!e.detail.dark;
+      });
+
+      inicializarPaginaCategorias();
+      await cargarCategoriasPage();
     });
   </script>
 </body>

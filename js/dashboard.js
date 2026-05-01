@@ -59,6 +59,10 @@ async function inicializarApp() {
     document.getElementById('gasto-fecha').addEventListener('change', actualizarInfoPeriodoGasto);
     document.getElementById('gasto-tarjeta').addEventListener('change', actualizarInfoPeriodoGasto);
 
+    // Preview de monto por cuota al cambiar monto o cuotas
+    document.getElementById('gasto-monto').addEventListener('input', actualizarPreviewCuota);
+    document.getElementById('gasto-cuotas').addEventListener('input', actualizarPreviewCuota);
+
     // ---- Eventos pagina tarjetas ----
     document.getElementById('btn-nueva-tarjeta').addEventListener('click', () => abrirModalTarjeta());
     document.getElementById('form-tarjeta').addEventListener('submit', guardarTarjeta);
@@ -75,12 +79,15 @@ async function inicializarApp() {
     document.getElementById('filtro-ingreso-categoria').addEventListener('change', aplicarFiltrosIngresos);
     document.getElementById('filtro-ingreso-tipo').addEventListener('change', aplicarFiltrosIngresos);
     document.getElementById('filtro-ingreso-recibido').addEventListener('change', aplicarFiltrosIngresos);
+    document.getElementById('buscar-gasto').addEventListener('input', aplicarFiltrosGastos);
+    document.getElementById('buscar-ingreso').addEventListener('input', aplicarFiltrosIngresos);
 
     // ---- Filtros tarjetas ----
     document.getElementById('filtro-tarjeta-categoria').addEventListener('change', aplicarFiltrosTarjetas);
     document.getElementById('filtro-tarjeta-tipo').addEventListener('change', aplicarFiltrosTarjetas);
     document.getElementById('filtro-tarjeta-nombre').addEventListener('change', aplicarFiltrosTarjetas);
     document.getElementById('filtro-tarjeta-pagado').addEventListener('change', aplicarFiltrosTarjetas);
+    document.getElementById('buscar-tarjeta').addEventListener('input', aplicarFiltrosTarjetas);
 
     // ---- Sidebar action buttons ----
     document.getElementById('btn-nuevo-mes').addEventListener('click', abrirModalNuevoMes);
@@ -269,6 +276,15 @@ async function cargarDashboard() {
   actualizarCard('card-ingresos', balance.total_ingresos);
   actualizarCard('card-total-gastos', balance.total_gastos);
   actualizarCardBalance('card-balance', balance.balance);
+
+  // Update sidebar balance card with the period's balance
+  if (typeof actualizarSidebarBalance === 'function') {
+    actualizarSidebarBalance({
+      totalIngresos: Number(balance.total_ingresos) || 0,
+      totalGastos: Number(balance.total_gastos) || 0,
+      etiquetaPeriodo: `Balance · ${nombreMes(mes)} ${anio}`,
+    });
+  }
 
   // Guardar en cache y renderizar con filtros
   gastosMesCache = gastos;

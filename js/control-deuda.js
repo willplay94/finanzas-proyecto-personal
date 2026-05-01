@@ -104,7 +104,7 @@ function renderizarSuscripciones(suscripciones) {
     const anual = mensual * 12;
     return `
       <tr>
-        <td>${escaparHTML(s.nombre)}</td>
+        <td>${renderizarIconoFila(s.nombre, 'red')}</td>
         <td>${s.gastos_con_tarjeta ? escaparHTML(s.gastos_con_tarjeta) : '—'}</td>
         <td class="monto">${formatearMoneda(mensual)}</td>
         <td class="monto">${formatearMoneda(anual)}</td>

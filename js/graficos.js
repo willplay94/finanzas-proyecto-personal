@@ -1,6 +1,27 @@
+// ==================== Charts (paleta Obsidian + Azul) ====================
+
 let chartCategorias = null;
 let chartTarjetaVsEfectivo = null;
 let chartFijoVariable = null;
+
+const CHART_PALETTE = {
+  blue:     '#3B82F6',
+  blueDeep: '#1D4ED8',
+  blueIce:  '#93C5FD',
+  green:    '#10B981',
+  red:      '#F43F5E',
+  orange:   '#F59E0B',
+  purple:   '#A78BFA',
+  muted:    '#52525B',
+};
+
+// Defaults work for both dark and light modes (mid-gray reads on both backgrounds).
+if (window.Chart) {
+  Chart.defaults.color = '#71717A';
+  Chart.defaults.borderColor = 'rgba(127,127,127,0.16)';
+  Chart.defaults.font.family = "'Inter', sans-serif";
+  Chart.defaults.font.size = 11;
+}
 
 function mostrarChartVacio(ctx, mensaje = 'No hay datos para este periodo') {
   const container = ctx.parentElement;
@@ -30,12 +51,11 @@ function renderizarGraficos(gastos) {
 function renderizarGraficoBarrasCategorias(gastos) {
   const ctx = document.getElementById('chart-categorias');
   if (!ctx) return;
-
   if (chartCategorias) chartCategorias.destroy();
 
   const agrupados = {};
   gastos.forEach(g => {
-    const cat = g.tipo_de_gasto || 'Sin categoria';
+    const cat = g.tipo_de_gasto || 'Sin categoría';
     agrupados[cat] = (agrupados[cat] || 0) + Number(g.monto);
   });
 
@@ -59,30 +79,27 @@ function renderizarGraficoBarrasCategorias(gastos) {
         data,
         backgroundColor: colors,
         borderRadius: 6,
+        barThickness: 18,
       }],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      indexAxis: 'y',
       plugins: {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: (c) => formatearMoneda(c.raw),
+            label: (c) => formatearMoneda(c.parsed.x),
           },
         },
       },
       scales: {
-        y: {
-          ticks: {
-            callback: (v) => formatearMoneda(v),
-          },
-          grid: { color: 'rgba(255,255,255,0.06)' },
-        },
         x: {
-          grid: { display: false },
-          ticks: { maxRotation: 45 },
+          ticks: { callback: (v) => formatearMoneda(v) },
+          grid: { color: 'rgba(127,127,127,0.10)' },
         },
+        y: { grid: { display: false } },
       },
     },
   });
@@ -91,7 +108,6 @@ function renderizarGraficoBarrasCategorias(gastos) {
 function renderizarGraficoTarjetaVsEfectivo(gastos) {
   const ctx = document.getElementById('chart-tarjeta-efectivo');
   if (!ctx) return;
-
   if (chartTarjetaVsEfectivo) chartTarjetaVsEfectivo.destroy();
 
   let conTarjeta = 0;
@@ -112,24 +128,34 @@ function renderizarGraficoTarjetaVsEfectivo(gastos) {
 
   ocultarChartVacio(ctx);
   chartTarjetaVsEfectivo = new Chart(ctx, {
-    type: 'doughnut',
+    type: 'bar',
     data: {
-      labels: ['Con Tarjeta', 'Efectivo/Otro'],
+      labels: ['Tarjeta', 'Efectivo / Otro'],
       datasets: [{
         data: [conTarjeta, sinTarjeta],
-        backgroundColor: ['#3B82F6', '#22C55E'],
-        borderWidth: 0,
+        backgroundColor: [CHART_PALETTE.blue, CHART_PALETTE.blueIce],
+        borderRadius: 6,
+        barThickness: 38,
       }],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      indexAxis: 'y',
       plugins: {
+        legend: { display: false },
         tooltip: {
           callbacks: {
-            label: (c) => `${c.label}: ${formatearMoneda(c.raw)}`,
+            label: (c) => formatearMoneda(c.parsed.x),
           },
         },
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(127,127,127,0.10)' },
+          ticks: { callback: (v) => formatearMoneda(v) },
+        },
+        y: { grid: { display: false } },
       },
     },
   });
@@ -138,7 +164,6 @@ function renderizarGraficoTarjetaVsEfectivo(gastos) {
 function renderizarGraficoFijoVariable(gastos) {
   const ctx = document.getElementById('chart-fijo-variable');
   if (!ctx) return;
-
   if (chartFijoVariable) chartFijoVariable.destroy();
 
   let fijos = 0;
@@ -164,14 +189,19 @@ function renderizarGraficoFijoVariable(gastos) {
       labels: ['Fijos', 'Variables'],
       datasets: [{
         data: [fijos, variables],
-        backgroundColor: ['#8B5CF6', '#F97316'],
+        backgroundColor: [CHART_PALETTE.blue, CHART_PALETTE.purple],
         borderWidth: 0,
       }],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      cutout: '68%',
       plugins: {
+        legend: {
+          position: 'right',
+          labels: { boxWidth: 8, boxHeight: 8, padding: 10, usePointStyle: true, pointStyle: 'circle' },
+        },
         tooltip: {
           callbacks: {
             label: (c) => `${c.label}: ${formatearMoneda(c.raw)}`,

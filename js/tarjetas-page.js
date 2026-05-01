@@ -4,10 +4,9 @@ let gastosTarjetaCache = [];
 
 async function cargarPaginaTarjetas() {
   if (!periodoActual) return;
-
-  const { anio, mes } = periodoActual;
-  renderizarListaTarjetasConfig();
+  // Load gastos first so the tarjeta cards can show "gastado este mes" totals.
   await cargarGastosTarjetaPage();
+  renderizarListaTarjetasConfig();
 }
 
 // ---- Gestión de tarjetas (CRUD) ----
@@ -19,33 +18,42 @@ function renderizarListaTarjetasConfig() {
     return;
   }
 
+  // Build per-card monthly totals from gastosTarjetaCache (same period as dashboard tarjetas tab).
+  const totales = {};
+  const conteos = {};
+  (gastosTarjetaCache || []).forEach(g => {
+    if (!g.gastos_con_tarjeta) return;
+    totales[g.gastos_con_tarjeta] = (totales[g.gastos_con_tarjeta] || 0) + Number(g.monto || 0);
+    conteos[g.gastos_con_tarjeta] = (conteos[g.gastos_con_tarjeta] || 0) + 1;
+  });
+
   const html = `
-    <div class="table-responsive">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Dia de Corte</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${tarjetasCache.map(t => `
-            <tr>
-              <td>${escaparHTML(t.nombre)}</td>
-              <td>Dia ${t.dia_corte}</td>
-              <td class="acciones">
-                <button class="btn-icon btn-editar-tarjeta" data-id="${t.id}" title="Editar">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                </button>
-                <button class="btn-icon btn-eliminar btn-eliminar-tarjeta" data-id="${t.id}" title="Eliminar">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                </button>
-              </td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
+    <div class="tarjetas-grid">
+      ${tarjetasCache.map(t => {
+        const totalMes = totales[t.nombre] || 0;
+        const cantidad = conteos[t.nombre] || 0;
+        return `
+          <article class="tarjeta-card">
+            <div class="tarjeta-card-head">
+              <div>
+                <div class="tarjeta-card-name">${escaparHTML(t.nombre)}</div>
+                <div class="tarjeta-card-meta">${cantidad === 0 ? 'Sin gastos este mes' : `${cantidad} ${cantidad === 1 ? 'gasto' : 'gastos'} este mes`}</div>
+              </div>
+              <span class="chip">Corte ${t.dia_corte}</span>
+            </div>
+            <div class="tarjeta-card-body">
+              <div class="tarjeta-card-row">
+                <span>Gastado este mes</span>
+                <span class="num">${formatearMoneda(totalMes)}</span>
+              </div>
+            </div>
+            <div class="tarjeta-card-actions">
+              <button class="btn btn-secondary btn-sm btn-editar-tarjeta" data-id="${t.id}">Editar</button>
+              <button class="btn btn-ghost btn-sm btn-eliminar-tarjeta" data-id="${t.id}">Eliminar</button>
+            </div>
+          </article>
+        `;
+      }).join('')}
     </div>`;
 
   container.innerHTML = html;
@@ -172,6 +180,8 @@ function poblarFiltrosTarjetas(gastos) {
   selectNombre.innerHTML = '<option value="">Todas las tarjetas</option>' +
     nombres.map(n => `<option value="${n}">${n}</option>`).join('');
   document.getElementById('filtro-tarjeta-pagado').value = '';
+  const buscar = document.getElementById('buscar-tarjeta');
+  if (buscar) buscar.value = '';
 }
 
 function aplicarFiltrosTarjetas() {
@@ -179,6 +189,7 @@ function aplicarFiltrosTarjetas() {
   const tipo = document.getElementById('filtro-tarjeta-tipo').value;
   const nombre = document.getElementById('filtro-tarjeta-nombre').value;
   const pagado = document.getElementById('filtro-tarjeta-pagado').value;
+  const texto = (document.getElementById('buscar-tarjeta')?.value || '').trim().toLowerCase();
 
   let filtrados = gastosTarjetaCache;
   if (categoria) filtrados = filtrados.filter(g => g.tipo_de_gasto === categoria);
@@ -186,6 +197,7 @@ function aplicarFiltrosTarjetas() {
   if (nombre) filtrados = filtrados.filter(g => g.gastos_con_tarjeta === nombre);
   if (pagado === 'pagado') filtrados = filtrados.filter(g => g.recaudado_pagado === true);
   if (pagado === 'no_pagado') filtrados = filtrados.filter(g => g.recaudado_pagado !== true);
+  if (texto) filtrados = filtrados.filter(g => (g.nombre || '').toLowerCase().includes(texto));
 
   renderizarGastosTarjetaFiltrados(filtrados, tipo);
 }

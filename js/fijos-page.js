@@ -124,7 +124,7 @@ function renderizarTablaGastosFijos(gastos) {
 
   const filasNormales = ordenados.map(g => `
     <tr>
-      <td>${escaparHTML(g.nombre) || '—'}</td>
+      <td>${renderizarIconoFila(g.nombre, 'red')}</td>
       <td class="monto">${formatearMoneda(g.monto)}</td>
       <td><span class="badge">${escaparHTML(g.tipo_de_gasto) || '—'}</span></td>
       <td>${g.gastos_con_tarjeta ? `<span class="badge badge-tarjeta">${escaparHTML(g.gastos_con_tarjeta)}</span>` : 'Sin tarjeta'}</td>
@@ -364,7 +364,7 @@ function renderizarTablaIngresosFijos(ingresos) {
         <tbody>
           ${ordenados.map(i => `
             <tr>
-              <td>${escaparHTML(i.nombre) || '—'}</td>
+              <td>${renderizarIconoFila(i.nombre, 'green')}</td>
               <td class="monto">${formatearMoneda(i.monto)}</td>
               <td><span class="badge">${escaparHTML(i.tipo_de_ingreso) || '—'}</span></td>
               <td class="acciones">

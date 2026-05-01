@@ -17,13 +17,16 @@
     <!-- ==================== TOP BAR ==================== -->
     <header class="top-bar">
       <div class="top-bar-left">
+        <button class="btn-hamburger" id="btn-hamburger" aria-label="Abrir menú">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
         <span class="user-email" id="user-email">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <span id="user-email-text"></span>
         </span>
       </div>
       <div class="top-bar-right">
-        <button class="btn btn-outline" id="btn-cerrar-sesion">Cerrar Sesion</button>
+        <button class="btn btn-outline" id="btn-cerrar-sesion">Cerrar Sesión</button>
       </div>
     </header>
 
@@ -132,6 +135,7 @@
               <option value="recibido">Recibido</option>
               <option value="no_recibido">No Recibido</option>
             </select>
+            <input type="text" id="buscar-ingreso" class="filtro-buscar" placeholder="Buscar ingreso...">
           </div>
           <div id="ingresos-list"></div>
         </div>
@@ -159,6 +163,7 @@
               <option value="pagado">Pagado</option>
               <option value="no_pagado">No Pagado</option>
             </select>
+            <input type="text" id="buscar-gasto" class="filtro-buscar" placeholder="Buscar gasto...">
           </div>
           <div id="gastos-list"></div>
         </div>
@@ -167,6 +172,9 @@
 
       <!-- ==================== PAGINA: TARJETAS ==================== -->
       <main class="page-content" id="page-tarjetas">
+
+        <h2 class="page-title">Tus tarjetas</h2>
+        <p class="page-description">Gestioná los gastos con tarjeta y revisá el progreso del mes en curso.</p>
 
         <!-- Gestion de tarjetas -->
         <div class="section section-tarjeta">
@@ -200,6 +208,7 @@
               <option value="pagado">Pagado</option>
               <option value="no_pagado">No Pagado</option>
             </select>
+            <input type="text" id="buscar-tarjeta" class="filtro-buscar" placeholder="Buscar gasto...">
           </div>
           <div id="tarjetas-gastos-list"></div>
         </div>
@@ -259,6 +268,7 @@
             <span class="form-help">Se incrementa automaticamente cada mes. Gastos con cuotas son fijos.</span>
           </div>
         </div>
+        <div id="gasto-monto-cuota-info" class="info-periodo" style="display:none;"></div>
         <div class="form-group">
           <label for="gasto-prioridad">Prioridad</label>
           <select id="gasto-prioridad" name="gasto-prioridad">

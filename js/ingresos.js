@@ -182,18 +182,22 @@ function poblarFiltrosIngresos(ingresos) {
     cats.map(c => `<option value="${c}">${c}</option>`).join('');
   document.getElementById('filtro-ingreso-tipo').value = '';
   document.getElementById('filtro-ingreso-recibido').value = '';
+  const buscar = document.getElementById('buscar-ingreso');
+  if (buscar) buscar.value = '';
 }
 
 function aplicarFiltrosIngresos() {
   const categoria = document.getElementById('filtro-ingreso-categoria').value;
   const tipo = document.getElementById('filtro-ingreso-tipo').value;
   const recibido = document.getElementById('filtro-ingreso-recibido').value;
+  const texto = (document.getElementById('buscar-ingreso')?.value || '').trim().toLowerCase();
 
   let filtrados = ingresosMesCache;
   if (categoria) filtrados = filtrados.filter(i => i.tipo_de_ingreso === categoria);
   if (tipo) filtrados = filtrados.filter(i => i.ingreso_fijo_variable === tipo);
   if (recibido === 'recibido') filtrados = filtrados.filter(i => i.recaudado_pagado === true);
   if (recibido === 'no_recibido') filtrados = filtrados.filter(i => i.recaudado_pagado !== true);
+  if (texto) filtrados = filtrados.filter(i => (i.nombre || '').toLowerCase().includes(texto));
 
   renderizarTablaIngresos(filtrados, tipo);
 }
@@ -217,7 +221,7 @@ function crearTablaIngresosHTML(ingresos) {
         <tbody>
           ${ordenados.map(i => `
             <tr class="${i.recaudado_pagado ? 'row-pagado' : ''}">
-              <td>${escaparHTML(i.nombre) || '—'}</td>
+              <td>${renderizarIconoFila(i.nombre, 'green')}</td>
               <td class="monto">${formatearMoneda(i.monto)}</td>
               <td><span class="badge">${escaparHTML(i.tipo_de_ingreso) || '—'}</span></td>
               <td><span class="badge badge-${(i.ingreso_fijo_variable || 'variable').toLowerCase()}">${escaparHTML(i.ingreso_fijo_variable) || '—'}</span></td>

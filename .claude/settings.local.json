@@ -25,7 +25,15 @@
       "mcp__plugin_figma_figma__get_metadata",
       "mcp__9215b50a-cd1e-49e7-93f5-4649322a13db__notion-search",
       "mcp__9215b50a-cd1e-49e7-93f5-4649322a13db__notion-fetch",
-      "Bash(git checkout *)"
+      "Bash(git checkout *)",
+      "Bash(npm install:*)",
+      "Bash(scoop install:*)",
+      "Bash(powershell:*)",
+      "Bash(C:\\\\Users\\\\USUARIO\\\\bin\\\\supabase.exe:*)",
+      "Bash(python -m http.server 8765)",
+      "mcp__Claude_Preview__preview_start",
+      "Bash(npx --version)",
+      "Bash(py --version)"
     ]
   },
   "enableAllProjectMcpServers": true,

@@ -205,18 +205,22 @@ function poblarFiltrosGastos(gastos) {
     cats.map(c => `<option value="${c}">${c}</option>`).join('');
   document.getElementById('filtro-gasto-tipo').value = '';
   document.getElementById('filtro-gasto-pagado').value = '';
+  const buscar = document.getElementById('buscar-gasto');
+  if (buscar) buscar.value = '';
 }
 
 function aplicarFiltrosGastos() {
   const categoria = document.getElementById('filtro-gasto-categoria').value;
   const tipo = document.getElementById('filtro-gasto-tipo').value;
   const pagado = document.getElementById('filtro-gasto-pagado').value;
+  const texto = (document.getElementById('buscar-gasto')?.value || '').trim().toLowerCase();
 
   let filtrados = gastosMesCache;
   if (categoria) filtrados = filtrados.filter(g => g.tipo_de_gasto === categoria);
   if (tipo) filtrados = filtrados.filter(g => g.gasto_fijo_variable === tipo);
   if (pagado === 'pagado') filtrados = filtrados.filter(g => g.recaudado_pagado === true);
   if (pagado === 'no_pagado') filtrados = filtrados.filter(g => g.recaudado_pagado !== true);
+  if (texto) filtrados = filtrados.filter(g => (g.nombre || '').toLowerCase().includes(texto));
 
   renderizarTablaGastosUnificada(filtrados, 'gastos-list', tipo);
 }
@@ -268,7 +272,7 @@ function crearTablaGastosUnificadaHTML(gastos) {
         <tbody>
           ${ordenados.map(g => `
             <tr class="${g.recaudado_pagado ? 'row-pagado' : ''}">
-              <td>${escaparHTML(g.nombre) || '—'}</td>
+              <td>${renderizarIconoFila(g.nombre, 'red')}</td>
               <td class="monto">${formatearMoneda(g.monto)}</td>
               <td><span class="badge">${escaparHTML(g.tipo_de_gasto) || '—'}</span></td>
               <td><span class="badge badge-${(g.gasto_fijo_variable || 'variable').toLowerCase()}">${escaparHTML(g.gasto_fijo_variable) || '—'}</span></td>
@@ -320,7 +324,7 @@ function crearTablaGastosHTML(gastos) {
         <tbody>
           ${ordenados.map(g => `
             <tr class="${g.recaudado_pagado ? 'row-pagado' : ''}">
-              <td>${escaparHTML(g.nombre) || '—'}</td>
+              <td>${renderizarIconoFila(g.nombre, 'red')}</td>
               <td class="monto">${formatearMoneda(g.monto)}</td>
               <td><span class="badge">${escaparHTML(g.tipo_de_gasto) || '—'}</span></td>
               <td><span class="badge badge-${(g.prioridad || 'media').toLowerCase()}">${escaparHTML(g.prioridad) || '—'}</span></td>
@@ -371,7 +375,7 @@ function crearTablaGastosTarjetaHTML(gastos) {
         <tbody>
           ${ordenados.map(g => `
             <tr class="${g.recaudado_pagado ? 'row-pagado' : ''}">
-              <td>${escaparHTML(g.nombre) || '—'}</td>
+              <td>${renderizarIconoFila(g.nombre, 'red')}</td>
               <td class="monto">${formatearMoneda(g.monto)}</td>
               <td><span class="badge badge-tarjeta">${escaparHTML(g.gastos_con_tarjeta)}</span></td>
               <td>${renderizarCuotaBadge(g.cuotas)}</td>
@@ -521,7 +525,24 @@ async function abrirModalGasto(id = null, preseleccionarTarjeta = false) {
   }
 
   actualizarInfoPeriodoGasto();
+  actualizarPreviewCuota();
   modal.classList.add('active');
+}
+
+function actualizarPreviewCuota() {
+  const info = document.getElementById('gasto-monto-cuota-info');
+  if (!info) return;
+  const monto = Number(document.getElementById('gasto-monto').value);
+  const cuotasStr = document.getElementById('gasto-cuotas').value.trim();
+  const cuota = parsearCuotas(cuotasStr);
+  if (!cuota || !monto || monto <= 0) {
+    info.style.display = 'none';
+    info.textContent = '';
+    return;
+  }
+  const porCuota = Math.round(monto / cuota.total);
+  info.textContent = `Monto por cuota: ${formatearMoneda(porCuota)} · se guardará este valor (cada una de las ${cuota.total} cuotas).`;
+  info.style.display = '';
 }
 
 function actualizarInfoPeriodoGasto() {
@@ -573,11 +594,20 @@ async function guardarGasto(e) {
     return;
   }
 
-  // Si tiene cuotas, forzar tipo Fijo
+  // Si tiene cuotas, forzar tipo Fijo y dividir el monto entre el total de cuotas
   if (datos.cuotas && parsearCuotas(datos.cuotas)) {
     if (datos.gasto_fijo_variable !== 'Fijo') {
       datos.gasto_fijo_variable = 'Fijo';
       mostrarToast('Los gastos con cuotas se registran como Fijo para el seguimiento automatico', 'info');
+    }
+    if (!id) {
+      const cuota = parsearCuotas(datos.cuotas);
+      const montoTotal = Number(datos.monto);
+      if (cuota.total > 1 && montoTotal > 0) {
+        const porCuota = Math.round(montoTotal / cuota.total);
+        datos.monto = porCuota;
+        mostrarToast(`Se guarda ${formatearMoneda(porCuota)} por cuota (total dividido entre ${cuota.total})`, 'info');
+      }
     }
   }
 

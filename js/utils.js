@@ -5,6 +5,18 @@ function escaparHTML(str) {
   return div.innerHTML;
 }
 
+// Render the cell-name-with-initial-icon used in gastos/ingresos tables.
+// `tone`: 'red' | 'green' | 'orange' | 'blue' | 'muted'
+function renderizarIconoFila(nombre, tone = 'muted') {
+  const safe = escaparHTML(nombre || '—');
+  const initial = (nombre || '—').trim().charAt(0).toUpperCase() || '·';
+  return `
+    <div class="cell-with-initial">
+      <span class="initial-badge initial-badge-${tone}">${escaparHTML(initial)}</span>
+      <span class="cell-name">${safe}</span>
+    </div>`;
+}
+
 function formatearMoneda(valor) {
   return new Intl.NumberFormat('es-CO', {
     style: 'currency',
@@ -58,9 +70,9 @@ function fechaHoy() {
 }
 
 const COLORES_CATEGORIAS = [
-  '#4F46E5', '#7C3AED', '#EC4899', '#EF4444', '#F97316',
-  '#EAB308', '#22C55E', '#14B8A6', '#06B6D4', '#3B82F6',
-  '#8B5CF6', '#D946EF', '#F43F5E',
+  '#3B82F6', '#A78BFA', '#F59E0B', '#F43F5E', '#10B981',
+  '#93C5FD', '#FACC15', '#1D4ED8', '#A855F7', '#EC4899',
+  '#14B8A6', '#52525B',
 ];
 
 function colorCategoria(index) {
