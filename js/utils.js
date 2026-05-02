@@ -6,15 +6,27 @@ function escaparHTML(str) {
 }
 
 // Render the cell-name-with-initial-icon used in gastos/ingresos tables.
-// `tone`: 'red' | 'green' | 'orange' | 'blue' | 'muted'
-function renderizarIconoFila(nombre, tone = 'muted') {
+// `tone`: 'red' | 'green' | 'orange' | 'blue' | 'muted' | 'yellow'
+// `chipExtra`: optional HTML to render after the name (e.g. an "Anual" tag)
+function renderizarIconoFila(nombre, tone = 'muted', chipExtra = '') {
   const safe = escaparHTML(nombre || '—');
   const initial = (nombre || '—').trim().charAt(0).toUpperCase() || '·';
   return `
     <div class="cell-with-initial">
       <span class="initial-badge initial-badge-${tone}">${escaparHTML(initial)}</span>
       <span class="cell-name">${safe}</span>
+      ${chipExtra}
     </div>`;
+}
+
+// Render the icon cell for a gasto row, applying yellow tone and an "Anual"
+// chip when the gasto is linked to a gasto_anual_id (created by the
+// "Gastos anuales" feature).
+function renderizarIconoFilaGasto(gasto) {
+  const esAnual = !!gasto.gasto_anual_id;
+  const tone = esAnual ? 'yellow' : 'red';
+  const chipExtra = esAnual ? '<span class="chip yellow">Anual</span>' : '';
+  return renderizarIconoFila(gasto.nombre, tone, chipExtra);
 }
 
 function formatearMoneda(valor) {

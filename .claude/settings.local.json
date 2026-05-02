@@ -33,7 +33,10 @@
       "Bash(python -m http.server 8765)",
       "mcp__Claude_Preview__preview_start",
       "Bash(npx --version)",
-      "Bash(py --version)"
+      "Bash(py --version)",
+      "WebFetch(domain:ollama.com)",
+      "WebFetch(domain:docs.ollama.com)",
+      "mcp__9215b50a-cd1e-49e7-93f5-4649322a13db__notion-update-page"
     ]
   },
   "enableAllProjectMcpServers": true,

@@ -176,14 +176,14 @@ function renderizarTablaIngresos(ingresos, filtroTipo) {
 }
 
 function poblarFiltrosIngresos(ingresos) {
+  // Preservar la selección actual del filtro de categoría — los demás filtros
+  // (tipo, recibido, búsqueda) son listas estáticas y mantienen su valor.
   const selectCat = document.getElementById('filtro-ingreso-categoria');
+  const prev = selectCat.value;
   const cats = [...new Set(ingresos.map(i => i.tipo_de_ingreso).filter(Boolean))].sort();
   selectCat.innerHTML = '<option value="">Todas las categorias</option>' +
     cats.map(c => `<option value="${c}">${c}</option>`).join('');
-  document.getElementById('filtro-ingreso-tipo').value = '';
-  document.getElementById('filtro-ingreso-recibido').value = '';
-  const buscar = document.getElementById('buscar-ingreso');
-  if (buscar) buscar.value = '';
+  selectCat.value = cats.includes(prev) ? prev : '';
 }
 
 function aplicarFiltrosIngresos() {

@@ -116,7 +116,7 @@ async function guardarTarjeta(e) {
   if (id) {
     const { error } = await db
       .from('tarjetas')
-      .update({ nombre, dia_corte: diaCorte, updated_at: new Date().toISOString() })
+      .update({ nombre, dia_corte: diaCorte })
       .eq('id', id);
     if (error) {
       console.error('Error actualizando tarjeta:', error);
@@ -145,7 +145,7 @@ async function guardarTarjeta(e) {
 async function eliminarTarjeta(id) {
   const { error } = await db
     .from('tarjetas')
-    .update({ activa: false, updated_at: new Date().toISOString() })
+    .update({ activa: false })
     .eq('id', id);
   if (error) {
     console.error('Error eliminando tarjeta:', error);
@@ -170,18 +170,20 @@ async function cargarGastosTarjetaPage() {
 }
 
 function poblarFiltrosTarjetas(gastos) {
+  // Preservar la selección de los filtros que rebuildean opciones desde data.
   const selectCat = document.getElementById('filtro-tarjeta-categoria');
+  const prevCat = selectCat.value;
   const cats = [...new Set(gastos.map(g => g.tipo_de_gasto).filter(Boolean))].sort();
   selectCat.innerHTML = '<option value="">Todas las categorias</option>' +
     cats.map(c => `<option value="${c}">${c}</option>`).join('');
+  selectCat.value = cats.includes(prevCat) ? prevCat : '';
 
   const selectNombre = document.getElementById('filtro-tarjeta-nombre');
+  const prevNombre = selectNombre.value;
   const nombres = [...new Set(gastos.map(g => g.gastos_con_tarjeta).filter(Boolean))].sort();
   selectNombre.innerHTML = '<option value="">Todas las tarjetas</option>' +
     nombres.map(n => `<option value="${n}">${n}</option>`).join('');
-  document.getElementById('filtro-tarjeta-pagado').value = '';
-  const buscar = document.getElementById('buscar-tarjeta');
-  if (buscar) buscar.value = '';
+  selectNombre.value = nombres.includes(prevNombre) ? prevNombre : '';
 }
 
 function aplicarFiltrosTarjetas() {

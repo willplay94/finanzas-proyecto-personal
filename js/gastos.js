@@ -199,14 +199,15 @@ function renderizarTablaGastosUnificada(gastos, containerId, filtroTipo) {
 }
 
 function poblarFiltrosGastos(gastos) {
+  // Preserve the user's selection across re-renders triggered by saves/edits.
+  // Only the categoria options are rebuilt from the current data; the other
+  // filters keep their state because they're static <option> lists.
   const selectCat = document.getElementById('filtro-gasto-categoria');
+  const prev = selectCat.value;
   const cats = [...new Set(gastos.map(g => g.tipo_de_gasto).filter(Boolean))].sort();
   selectCat.innerHTML = '<option value="">Todas las categorias</option>' +
     cats.map(c => `<option value="${c}">${c}</option>`).join('');
-  document.getElementById('filtro-gasto-tipo').value = '';
-  document.getElementById('filtro-gasto-pagado').value = '';
-  const buscar = document.getElementById('buscar-gasto');
-  if (buscar) buscar.value = '';
+  selectCat.value = cats.includes(prev) ? prev : '';
 }
 
 function aplicarFiltrosGastos() {
@@ -272,7 +273,7 @@ function crearTablaGastosUnificadaHTML(gastos) {
         <tbody>
           ${ordenados.map(g => `
             <tr class="${g.recaudado_pagado ? 'row-pagado' : ''}">
-              <td>${renderizarIconoFila(g.nombre, 'red')}</td>
+              <td>${renderizarIconoFilaGasto(g)}</td>
               <td class="monto">${formatearMoneda(g.monto)}</td>
               <td><span class="badge">${escaparHTML(g.tipo_de_gasto) || '—'}</span></td>
               <td><span class="badge badge-${(g.gasto_fijo_variable || 'variable').toLowerCase()}">${escaparHTML(g.gasto_fijo_variable) || '—'}</span></td>
@@ -324,7 +325,7 @@ function crearTablaGastosHTML(gastos) {
         <tbody>
           ${ordenados.map(g => `
             <tr class="${g.recaudado_pagado ? 'row-pagado' : ''}">
-              <td>${renderizarIconoFila(g.nombre, 'red')}</td>
+              <td>${renderizarIconoFilaGasto(g)}</td>
               <td class="monto">${formatearMoneda(g.monto)}</td>
               <td><span class="badge">${escaparHTML(g.tipo_de_gasto) || '—'}</span></td>
               <td><span class="badge badge-${(g.prioridad || 'media').toLowerCase()}">${escaparHTML(g.prioridad) || '—'}</span></td>
@@ -375,7 +376,7 @@ function crearTablaGastosTarjetaHTML(gastos) {
         <tbody>
           ${ordenados.map(g => `
             <tr class="${g.recaudado_pagado ? 'row-pagado' : ''}">
-              <td>${renderizarIconoFila(g.nombre, 'red')}</td>
+              <td>${renderizarIconoFilaGasto(g)}</td>
               <td class="monto">${formatearMoneda(g.monto)}</td>
               <td><span class="badge badge-tarjeta">${escaparHTML(g.gastos_con_tarjeta)}</span></td>
               <td>${renderizarCuotaBadge(g.cuotas)}</td>

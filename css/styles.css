@@ -582,6 +582,8 @@ input, select, textarea { font-family: inherit; }
 .initial-badge-orange { background: var(--orange-bg); color: var(--orange); }
 .initial-badge-blue   { background: var(--accent-soft); color: var(--accent-ice); }
 .initial-badge-muted  { background: var(--bg-raised); color: var(--text-secondary); }
+.initial-badge-yellow { background: rgba(250, 204, 21, 0.12); color: var(--yellow); }
+body.light-mode .initial-badge-yellow { background: rgba(202, 138, 4, 0.14); color: #A16207; }
 
 /* Cuota badge styling */
 .data-table .cuota-badge {
