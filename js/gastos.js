@@ -277,10 +277,10 @@ function crearTablaGastosUnificadaHTML(gastos) {
               <td class="monto">${formatearMoneda(g.monto)}</td>
               <td><span class="badge">${escaparHTML(g.tipo_de_gasto) || '—'}</span></td>
               <td><span class="badge badge-${(g.gasto_fijo_variable || 'variable').toLowerCase()}">${escaparHTML(g.gasto_fijo_variable) || '—'}</span></td>
-              <td>${g.gastos_con_tarjeta ? `<span class="badge badge-tarjeta">${escaparHTML(g.gastos_con_tarjeta)}</span>` : '—'}</td>
+              <td>${g.gastos_con_tarjeta ? `<span class="badge badge-tarjeta" title="${escaparHTML(g.gastos_con_tarjeta)}">${escaparHTML(g.gastos_con_tarjeta)}</span>` : '—'}</td>
               <td>${renderizarCuotaBadge(g.cuotas)}</td>
               <td><span class="badge badge-${(g.prioridad || 'media').toLowerCase()}">${escaparHTML(g.prioridad) || '—'}</span></td>
-              <td>${formatearFecha(g.fecha_gasto)}</td>
+              <td class="col-fecha">${formatearFecha(g.fecha_gasto)}</td>
               <td>
                 <label class="checkbox-container">
                   <input type="checkbox" class="toggle-pagado" data-id="${g.id}" ${g.recaudado_pagado ? 'checked' : ''}>
@@ -329,7 +329,7 @@ function crearTablaGastosHTML(gastos) {
               <td class="monto">${formatearMoneda(g.monto)}</td>
               <td><span class="badge">${escaparHTML(g.tipo_de_gasto) || '—'}</span></td>
               <td><span class="badge badge-${(g.prioridad || 'media').toLowerCase()}">${escaparHTML(g.prioridad) || '—'}</span></td>
-              <td>${formatearFecha(g.fecha_gasto)}</td>
+              <td class="col-fecha">${formatearFecha(g.fecha_gasto)}</td>
               <td>
                 <label class="checkbox-container">
                   <input type="checkbox" class="toggle-pagado" data-id="${g.id}" ${g.recaudado_pagado ? 'checked' : ''}>
@@ -382,7 +382,7 @@ function crearTablaGastosTarjetaHTML(gastos) {
               <td>${renderizarCuotaBadge(g.cuotas)}</td>
               <td><span class="badge">${escaparHTML(g.tipo_de_gasto) || '—'}</span></td>
               <td><span class="badge badge-${(g.gasto_fijo_variable || 'variable').toLowerCase()}">${escaparHTML(g.gasto_fijo_variable) || '—'}</span></td>
-              <td>${formatearFecha(g.fecha_gasto)}</td>
+              <td class="col-fecha">${formatearFecha(g.fecha_gasto)}</td>
               <td>
                 <label class="checkbox-container">
                   <input type="checkbox" class="toggle-pagado" data-id="${g.id}" ${g.recaudado_pagado ? 'checked' : ''}>

@@ -7,22 +7,19 @@ function _getBasePath() {
   return path.includes('/pages/') ? '../' : '';
 }
 
-// Bootstrap dark/light mode as early as possible (avoid FOUC).
-(function applyTheme() {
-  if (localStorage.getItem('darkMode') === 'false') {
-    document.documentElement.classList.add('light-mode-pending');
-  }
-})();
+// Theme bootstrap (FOUC avoidance) lives in an inline <script> in each page's
+// <head>, which sets `light-mode` on <html> before the first paint. Here we
+// just keep <html> and <body> in sync once the body exists.
 
 // Initialize sidebar interactions (call after sidebar HTML is injected)
 async function inicializarSidebar() {
   const basePath = _getBasePath();
 
-  // Apply persisted theme to <body>. The pending flag from the early script
-  // is moved here so the body picks it up once it exists.
+  // Sync persisted theme onto both <html> and <body>. <html> may already carry
+  // the class from the head script; <body> needs it for component-level rules.
   const isDark = localStorage.getItem('darkMode') !== 'false';
+  document.documentElement.classList.toggle('light-mode', !isDark);
   document.body.classList.toggle('light-mode', !isDark);
-  document.documentElement.classList.remove('light-mode-pending');
 
   // Highlight active sidebar item based on current page
   const currentFile = window.location.pathname.split('/').pop() || 'index.html';
@@ -47,6 +44,7 @@ async function inicializarSidebar() {
     themeBtn.addEventListener('click', () => {
       const currentlyDark = !document.body.classList.contains('light-mode');
       const nextDark = !currentlyDark;
+      document.documentElement.classList.toggle('light-mode', !nextDark);
       document.body.classList.toggle('light-mode', !nextDark);
       localStorage.setItem('darkMode', String(nextDark));
       actualizarBotonTema(themeBtn, nextDark);

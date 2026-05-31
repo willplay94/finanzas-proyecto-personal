@@ -439,6 +439,32 @@
 @media (max-width: 768px) {
   .chat-page { height: calc(100vh - var(--header-height)); }
   .chat-header { padding: 16px 16px 12px; }
+  /* La fila de acciones (chip + selector + "Nueva") no cabe en una sola
+     línea en mobile: el chip ocupa su propia fila y el selector comparte
+     fila con el botón, que nunca debe quedar cortado. */
+  .chat-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chat-context-chip {
+    flex: 1 1 100%;
+    min-width: 0;
+    justify-content: center;
+  }
+  .chat-context-chip #context-chip-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .select-modelo {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  #btn-nueva {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
   .chat-disclaimer { margin: 0 16px 8px; }
   .chat-history { padding: 8px 16px 16px; }
   .chat-composer { padding: 10px 16px 16px; }
