@@ -54,6 +54,10 @@
 }
 
 /* ==================== TOKENS — LIGHT ==================== */
+/* Las variables aplican tanto en <html> (clase puesta por el script
+   anti-parpadeo del <head>, antes del primer pintado) como en <body>
+   (sincronizada por sidebar.js). Así el primer frame ya sale claro. */
+html.light-mode,
 body.light-mode {
   --bg-primary:    #FAFAFA;
   --bg-secondary:  #FFFFFF;
@@ -524,6 +528,9 @@ input, select, textarea { font-family: inherit; }
 .data-table tbody tr:hover { background: var(--bg-hover); }
 .data-table tbody tr.row-pagado td { opacity: 0.55; }
 .data-table tbody tr:last-child td { border-bottom: none; }
+/* La fecha siempre en una sola línea: en columnas angostas no debe envolver
+   en 2-3 líneas y romper la altura de la fila. */
+.data-table td.col-fecha { white-space: nowrap; }
 
 .data-table .badge {
   display: inline-flex; align-items: center; gap: 4px;
@@ -790,6 +797,12 @@ body.light-mode .modal-overlay { background: rgba(0,0,0,0.45); }
 .form-group textarea:focus {
   outline: none; border-color: var(--accent-ring);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+/* El textarea solo se puede redimensionar en vertical: evita que se estire
+   horizontalmente y rompa el ancho del modal. */
+.form-group textarea {
+  resize: vertical;
+  min-height: 96px;
 }
 .form-group input[type="color"] {
   height: 42px; padding: 4px;
@@ -1228,6 +1241,8 @@ body.light-mode .cat-row.system .cat-row-name { color: #A16207; }
   font-size: 11.5px; color: var(--text-muted);
   margin-top: 2px;
 }
+/* El "Vence: dd mmm yyyy" siempre en una línea. */
+.ganual-card-venc { white-space: nowrap; }
 .deuda-card-cuota {
   display: flex; align-items: center; gap: 6px;
   font-size: 11.5px; color: var(--text-secondary);
@@ -1382,6 +1397,15 @@ body.light-mode .cat-row.system .cat-row-name { color: #A16207; }
 .data-table .badge-tarjeta {
   background: var(--accent-soft); color: var(--accent-ice);
   border-color: var(--accent-ring);
+  /* Un nombre de tarjeta largo no debe estirar la columna: se trunca con
+     "…" y se mantiene la medida de la tabla. El nombre completo queda en
+     el title (tooltip al pasar el mouse). */
+  display: inline-block;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
 }
 .data-table .badge-alta {
   background: var(--red-bg); color: var(--red);
@@ -1485,11 +1509,17 @@ body.light-mode .cat-row.system .cat-row-name { color: #A16207; }
   display: flex; justify-content: space-between; align-items: flex-start;
   gap: 10px;
 }
+/* La columna nombre+meta debe poder encogerse para que un nombre largo
+   envuelva en lugar de desbordar y romper la card. */
+.tarjeta-card-head > div { min-width: 0; }
+/* El chip "Corte X" siempre intacto a la derecha. */
+.tarjeta-card-head .chip { flex-shrink: 0; white-space: nowrap; }
 .tarjeta-card-name {
   font-weight: 600;
   font-size: 13px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 .tarjeta-card-meta {
   font-size: 11px; color: var(--text-muted);

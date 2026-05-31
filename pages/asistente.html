@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asistente IA - Finanzas Personales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/asistente.css">
+  <script>
+    // Aplica el tema persistido al <html> antes del primer pintado (evita parpadeo al navegar).
+    (function () {
+      try {
+        if (localStorage.getItem('darkMode') === 'false') {
+          document.documentElement.classList.add('light-mode');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+
+<body>
+
+  <div class="app-layout">
+
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn-hamburger" id="btn-hamburger" aria-label="Abrir menú">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <span class="user-email" id="user-email">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="user-email-text"></span>
+        </span>
+      </div>
+      <div class="top-bar-right">
+        <button class="btn btn-outline" id="btn-cerrar-sesion">Cerrar Sesión</button>
+      </div>
+    </header>
+
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="content-area" style="padding:0;overflow:hidden;">
+      <main class="page-content active chat-page">
+
+        <div class="chat-header">
+          <div class="chat-header-left">
+            <div class="chat-header-mark" id="header-mark"></div>
+            <div>
+              <div class="chat-header-title">Asistente IA</div>
+              <div class="chat-header-sub">Tu asesor financiero personal</div>
+            </div>
+          </div>
+          <div class="chat-actions">
+            <span class="chat-context-chip" id="context-chip" title="Periodo y contexto en uso">
+              <span class="dot"></span><span id="context-chip-text">Cargando contexto...</span>
+            </span>
+            <select id="selector-modelo" class="select-modelo" title="Modelo de IA">
+              <option value="kimi-k2.6:cloud">Kimi K2.6</option>
+              <option value="glm-5.1:cloud">GLM 5.1</option>
+              <option value="deepseek-v4-flash:cloud">Deepseek V4 Flash</option>
+              <option value="deepseek-v4-pro:cloud">Deepseek V4 Pro</option>
+              <option value="gemma4:31b-cloud">Gemma 4 31B</option>
+              <option value="gpt-oss:120b-cloud">GPT-OSS 120B</option>
+            </select>
+            <button class="btn btn-outline btn-sm" id="btn-nueva" title="Nueva conversación"><span id="i-refresh"></span> Nueva</button>
+          </div>
+        </div>
+
+        <div class="chat-disclaimer" id="disclaimer">
+          <span id="i-sparkle"></span>
+          <span class="chat-disclaimer-text"><strong>Asistente con IA.</strong> Las respuestas se generan a partir de tus datos privados (no se anonimizan nombres pero sí se omiten otras identidades). Las cifras pueden tener errores — confirmá en la sección correspondiente antes de tomar decisiones importantes.</span>
+          <button class="chat-disclaimer-close" id="btn-disclaimer-close" type="button" aria-label="Ocultar aviso" title="Ocultar aviso">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="chat-history" id="chat-history">
+          <div class="chat-welcome" id="welcome">
+            <div class="chat-welcome-mark" id="welcome-mark"></div>
+            <h2 id="welcome-title">Hola. ¿Qué querés saber de tus finanzas?</h2>
+            <p>Pedime un resumen, una comparación entre meses, o consultame por cualquier categoría. Puedo ayudarte a entender en qué se va tu plata.</p>
+            <div class="chat-suggestions" id="suggestions"></div>
+          </div>
+        </div>
+
+        <div class="chat-composer">
+          <div class="chat-composer-box">
+            <textarea id="chat-input" rows="1" placeholder="Preguntale algo sobre tus finanzas..."></textarea>
+            <button class="chat-composer-send" id="btn-send" disabled title="Enviar (Enter)"><span id="i-send"></span></button>
+          </div>
+          <div class="chat-composer-foot">
+            <span>Enter para enviar · Shift+Enter para salto de línea</span>
+            <span id="char-count">0</span>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/asistente.js"></script>
+</body>
+
+</html>

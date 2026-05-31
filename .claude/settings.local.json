@@ -36,7 +36,14 @@
       "Bash(py --version)",
       "WebFetch(domain:ollama.com)",
       "WebFetch(domain:docs.ollama.com)",
-      "mcp__9215b50a-cd1e-49e7-93f5-4649322a13db__notion-update-page"
+      "mcp__9215b50a-cd1e-49e7-93f5-4649322a13db__notion-update-page",
+      "Bash(cp \"C:\\\\Users\\\\USUARIO\\\\.claude\\\\projects\\\\C--Users-USUARIO-Documents-proyectos-software-william-finanzas-proyecto-personal\\\\8a5e8997-558e-4f5c-863a-df990e933504\\\\tool-results\\\\webfetch-1777839025363-kf3c9s.bin\" /tmp/design.bin)",
+      "Read(//tmp/**)",
+      "Bash(mkdir -p /tmp/design)",
+      "Bash(tar -xzf /tmp/design.bin -C /tmp/design)",
+      "mcp__supabase__deploy_edge_function",
+      "mcp__supabase__list_edge_functions",
+      "mcp__supabase__get_logs"
     ]
   },
   "enableAllProjectMcpServers": true,

@@ -225,7 +225,7 @@ function crearTablaIngresosHTML(ingresos) {
               <td class="monto">${formatearMoneda(i.monto)}</td>
               <td><span class="badge">${escaparHTML(i.tipo_de_ingreso) || '—'}</span></td>
               <td><span class="badge badge-${(i.ingreso_fijo_variable || 'variable').toLowerCase()}">${escaparHTML(i.ingreso_fijo_variable) || '—'}</span></td>
-              <td>${formatearFecha(i.fecha_ingreso)}</td>
+              <td class="col-fecha">${formatearFecha(i.fecha_ingreso)}</td>
               <td>
                 <label class="checkbox-container">
                   <input type="checkbox" class="toggle-recibido" data-id="${i.id}" ${i.recaudado_pagado ? 'checked' : ''}>
