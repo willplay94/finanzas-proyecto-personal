@@ -505,7 +505,51 @@
   padding-left: 20px;
   display: flex; flex-direction: column; gap: 4px;
 }
+.chat-bubble-content ol {
+  margin: 8px 0;
+  padding-left: 22px;
+  display: flex; flex-direction: column; gap: 4px;
+}
 .chat-bubble-content li { line-height: 1.55; }
+.chat-bubble-content .md-h {
+  color: var(--text-primary);
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 12px 0 6px;
+}
+.chat-bubble-content .md-h:first-child { margin-top: 0; }
+.chat-bubble-content .md-h1 { font-size: 16px; }
+.chat-bubble-content .md-h2 { font-size: 15px; }
+.chat-bubble-content .md-h3 { font-size: 14px; }
+.chat-bubble-content .md-h4 { font-size: 13.5px; color: var(--text-secondary); }
+.chat-bubble-content .md-table-wrap {
+  margin: 10px 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border, rgba(255,255,255,0.1));
+  border-radius: 10px;
+}
+.chat-bubble-content .md-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12.5px;
+}
+.chat-bubble-content .md-table th,
+.chat-bubble-content .md-table td {
+  padding: 7px 12px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border, rgba(255,255,255,0.08));
+}
+.chat-bubble-content .md-table thead th {
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.chat-bubble-content .md-table tbody tr:last-child td { border-bottom: none; }
+.chat-bubble-content .md-table tbody tr:nth-child(even) td {
+  background: var(--bg-raised);
+}
 .chat-bubble-content code {
   background: var(--bg-raised);
   padding: 1px 5px;

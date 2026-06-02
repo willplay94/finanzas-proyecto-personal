@@ -155,22 +155,71 @@ function renderMarkdown(txt) {
   html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
   // Italic (sin chocarse con bold)
   html = html.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
-  // Listas
+  // Bloques: tablas, encabezados (#..####), listas con viñetas (-/*) y numeradas (1.)
   const lines = html.split('\n');
-  let inList = false;
+  let inUl = false, inOl = false;
   const out = [];
-  for (const ln of lines) {
-    const m = ln.match(/^\s*[-*]\s+(.*)$/);
-    if (m) {
-      if (!inList) { out.push('<ul>'); inList = true; }
-      out.push(`<li>${m[1]}</li>`);
-    } else {
-      if (inList) { out.push('</ul>'); inList = false; }
-      out.push(ln);
+  const cerrarListas = () => {
+    if (inUl) { out.push('</ul>'); inUl = false; }
+    if (inOl) { out.push('</ol>'); inOl = false; }
+  };
+  // Una fila separadora de tabla solo tiene |, -, : y espacios (ej: | :--- | ---: |)
+  const esSeparadorTabla = (l) => l.includes('|') && l.includes('-') && /^[\s|:-]+$/.test(l.trim());
+  const celdas = (l) => l.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(c => c.trim());
+
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+
+    // Tabla Markdown: fila con pipes seguida de una fila separadora
+    if (ln.includes('|') && ln.trim() && esSeparadorTabla(lines[i + 1] || '')) {
+      cerrarListas();
+      const filas = [];
+      let j = i;
+      while (j < lines.length && lines[j].includes('|') && lines[j].trim()) { filas.push(lines[j]); j++; }
+      const header = celdas(filas[0]);
+      const body = filas.slice(2).map(celdas);
+      let t = '<div class="md-table-wrap"><table class="md-table"><thead><tr>';
+      t += header.map(c => `<th>${c}</th>`).join('');
+      t += '</tr></thead><tbody>';
+      t += body.map(r => `<tr>${header.map((_, k) => `<td>${r[k] || ''}</td>`).join('')}</tr>`).join('');
+      t += '</tbody></table></div>';
+      out.push(t);
+      i = j - 1;
+      continue;
     }
+
+    const h = ln.match(/^\s*(#{1,4})\s+(.*)$/);
+    if (h) {
+      cerrarListas();
+      const lvl = h[1].length;
+      out.push(`<h${lvl} class="md-h md-h${lvl}">${h[2]}</h${lvl}>`);
+      continue;
+    }
+    const ul = ln.match(/^\s*[-*]\s+(.*)$/);
+    if (ul) {
+      if (inOl) { out.push('</ol>'); inOl = false; }
+      if (!inUl) { out.push('<ul>'); inUl = true; }
+      out.push(`<li>${ul[1]}</li>`);
+      continue;
+    }
+    const ol = ln.match(/^\s*\d+\.\s+(.*)$/);
+    if (ol) {
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (!inOl) { out.push('<ol>'); inOl = true; }
+      out.push(`<li>${ol[1]}</li>`);
+      continue;
+    }
+    cerrarListas();
+    out.push(ln);
   }
-  if (inList) out.push('</ul>');
-  return out.join('\n').replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
+  cerrarListas();
+
+  // Convertir saltos de línea restantes en <br>, pero sin meter <br> pegados
+  // a los bloques (encabezados/listas/tablas) para que no queden huecos enormes.
+  return out.join('\n')
+    .replace(/\n*(<\/?(?:ul|ol|li|h[1-4]|table|thead|tbody|tr|th|td|div)[^>]*>)\n*/g, '$1')
+    .replace(/\n{2,}/g, '<br><br>')
+    .replace(/\n/g, '<br>');
 }
 
 // ============ RENDER DE BURBUJAS ============
