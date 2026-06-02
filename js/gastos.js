@@ -214,6 +214,7 @@ function aplicarFiltrosGastos() {
   const categoria = document.getElementById('filtro-gasto-categoria').value;
   const tipo = document.getElementById('filtro-gasto-tipo').value;
   const pagado = document.getElementById('filtro-gasto-pagado').value;
+  const prioridad = document.getElementById('filtro-gasto-prioridad')?.value || '';
   const texto = (document.getElementById('buscar-gasto')?.value || '').trim().toLowerCase();
 
   let filtrados = gastosMesCache;
@@ -221,6 +222,7 @@ function aplicarFiltrosGastos() {
   if (tipo) filtrados = filtrados.filter(g => g.gasto_fijo_variable === tipo);
   if (pagado === 'pagado') filtrados = filtrados.filter(g => g.recaudado_pagado === true);
   if (pagado === 'no_pagado') filtrados = filtrados.filter(g => g.recaudado_pagado !== true);
+  if (prioridad) filtrados = filtrados.filter(g => (g.prioridad || '') === prioridad);
   if (texto) filtrados = filtrados.filter(g => (g.nombre || '').toLowerCase().includes(texto));
 
   renderizarTablaGastosUnificada(filtrados, 'gastos-list', tipo);
