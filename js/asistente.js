@@ -14,11 +14,19 @@ const iconRefresh   = () => _svg('<polyline points="23 4 23 10 17 10"/><polyline
 const iconCheck     = () => _svg('<polyline points="20 6 9 17 4 12"/>', 14);
 const iconTrendUp   = () => _svg('<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>', 12);
 const iconTrendDown = () => _svg('<polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>', 12);
+const iconHistory   = () => _svg('<path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l3 2"/>', 14);
+const iconTrash     = () => _svg('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', 14);
 
 // ============ ESTADO ============
 const historial = [];
 let busy = false;
 let session = null;
+
+// Historial persistente de conversaciones
+let conversacionActual = null;        // id de la conversación abierta (null = nueva, aún sin guardar)
+let histOffset = 0;                   // paginación del drawer
+const HIST_PAGE = 30;                 // conversaciones por página en el drawer
+const MAX_CONVERSACIONES = 50;        // poda automática: conservar las N más recientes
 
 // ============ INIT ============
 document.addEventListener('DOMContentLoaded', async () => {
@@ -37,6 +45,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('header-mark').innerHTML  = iconSparkle(18);
     document.getElementById('welcome-mark').innerHTML = iconSparkle(26);
     document.getElementById('i-refresh').innerHTML    = iconRefresh();
+    document.getElementById('i-historial').innerHTML  = iconHistory();
     document.getElementById('i-sparkle').innerHTML    = iconSparkle();
     document.getElementById('i-send').innerHTML       = iconSend();
 
@@ -57,6 +66,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     wireComposer();
     wireNueva();
+    wireHistorial();
     wireDisclaimer();
     document.getElementById('chat-input').focus();
   } catch (err) {
@@ -296,6 +306,34 @@ function scrollDown() {
   h.scrollTop = h.scrollHeight;
 }
 
+// Cablea el botón "Copiar" de una burbuja. `texto` puede ser string o función.
+function wireCopy(btn, texto) {
+  if (!btn) return;
+  btn.addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    const t = typeof texto === 'function' ? texto() : texto;
+    navigator.clipboard?.writeText(t).catch(() => {});
+    b.classList.add('success');
+    b.innerHTML = `${iconCheck()}<span>Copiado</span>`;
+    setTimeout(() => {
+      b.classList.remove('success');
+      b.innerHTML = `${iconCopy()}<span>Copiar</span>`;
+    }, 1600);
+  });
+}
+
+// Renderiza una burbuja de asistente ya completa (al recargar una conversación guardada).
+function renderAssistantDone(text) {
+  const shell = renderAssistantShell();
+  const target = shell.querySelector('[data-stream="content"]');
+  target.innerHTML = renderMarkdown(text);
+  target.classList.remove('streaming');
+  const actions = shell.querySelector('.chat-msg-actions');
+  actions.style.display = 'flex';
+  wireCopy(actions.querySelector('[data-action="copy"]'), text);
+  return shell;
+}
+
 // ============ ENVIAR MENSAJE — STREAMING REAL ============
 async function enviar(texto) {
   texto = (texto || '').trim();
@@ -312,6 +350,9 @@ async function enviar(texto) {
 
   const model = document.getElementById('selector-modelo').value;
   historial.push({ role: 'user', content: texto });
+
+  // Persistir el mensaje del usuario (crea la conversación si es la primera).
+  await persistirUsuario(texto, model);
 
   await delay(150);
   renderThinking();
@@ -393,19 +434,13 @@ async function enviar(texto) {
     target.classList.remove('streaming');
     historial.push({ role: 'assistant', content: finalContent });
 
+    // Persistir la respuesta del asistente.
+    await persistirAsistente(finalContent, model);
+
     // Acciones
     const actions = shell.querySelector('.chat-msg-actions');
     actions.style.display = 'flex';
-    actions.querySelector('[data-action="copy"]').addEventListener('click', (e) => {
-      const btn = e.currentTarget;
-      navigator.clipboard?.writeText(finalContent).catch(() => {});
-      btn.classList.add('success');
-      btn.innerHTML = `${iconCheck()}<span>Copiado</span>`;
-      setTimeout(() => {
-        btn.classList.remove('success');
-        btn.innerHTML = `${iconCopy()}<span>Copiar</span>`;
-      }, 1600);
-    });
+    wireCopy(actions.querySelector('[data-action="copy"]'), finalContent);
 
   } catch (err) {
     console.error('Error stream:', err);
@@ -418,6 +453,183 @@ async function enviar(texto) {
 }
 
 function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ============ PERSISTENCIA DE HISTORIAL ============
+function tituloDesde(texto) {
+  const t = (texto || '').trim().replace(/\s+/g, ' ');
+  if (!t) return 'Conversación';
+  return t.length > 60 ? t.slice(0, 60) + '…' : t;
+}
+
+// Guarda el mensaje del usuario; crea la conversación si es la primera del chat.
+async function persistirUsuario(texto, model) {
+  try {
+    if (!conversacionActual) {
+      const { data, error } = await db.from('chat_conversaciones')
+        .insert({ user_id: CONFIG.USER_ID, titulo: tituloDesde(texto), modelo: model })
+        .select('id')
+        .single();
+      if (error) throw error;
+      conversacionActual = data.id;
+      podarConversaciones(); // poda en segundo plano, no bloquea el chat
+    }
+    await db.from('chat_mensajes').insert({
+      conversacion_id: conversacionActual, user_id: CONFIG.USER_ID, rol: 'user', contenido: texto,
+    });
+    await db.from('chat_conversaciones')
+      .update({ updated_at: new Date().toISOString(), modelo: model })
+      .eq('id', conversacionActual);
+  } catch (err) {
+    console.warn('No se pudo guardar el mensaje del usuario:', err);
+  }
+}
+
+// Guarda la respuesta del asistente en la conversación activa.
+async function persistirAsistente(contenido, model) {
+  if (!conversacionActual) return;
+  try {
+    await db.from('chat_mensajes').insert({
+      conversacion_id: conversacionActual, user_id: CONFIG.USER_ID, rol: 'assistant', contenido,
+    });
+    await db.from('chat_conversaciones')
+      .update({ updated_at: new Date().toISOString(), modelo: model })
+      .eq('id', conversacionActual);
+  } catch (err) {
+    console.warn('No se pudo guardar la respuesta del asistente:', err);
+  }
+}
+
+// Poda automática: conserva solo las MAX_CONVERSACIONES más recientes.
+async function podarConversaciones() {
+  try {
+    const { data } = await db.from('chat_conversaciones')
+      .select('id')
+      .eq('user_id', CONFIG.USER_ID)
+      .order('updated_at', { ascending: false });
+    if (data && data.length > MAX_CONVERSACIONES) {
+      const sobran = data.slice(MAX_CONVERSACIONES).map(c => c.id);
+      await db.from('chat_conversaciones').delete().in('id', sobran);
+    }
+  } catch (err) {
+    console.warn('No se pudo podar el historial:', err);
+  }
+}
+
+// ============ DRAWER DE HISTORIAL ============
+function wireHistorial() {
+  const btn = document.getElementById('btn-historial');
+  const overlay = document.getElementById('hist-overlay');
+  const closeBtn = document.getElementById('btn-hist-close');
+  const verMas = document.getElementById('btn-hist-vermas');
+  if (!btn) return;
+  btn.addEventListener('click', abrirDrawer);
+  overlay?.addEventListener('click', cerrarDrawer);
+  closeBtn?.addEventListener('click', cerrarDrawer);
+  verMas?.addEventListener('click', () => cargarConversaciones(false));
+}
+
+function abrirDrawer() {
+  document.getElementById('hist-drawer')?.classList.add('open');
+  document.getElementById('hist-overlay')?.classList.add('show');
+  cargarConversaciones(true);
+}
+function cerrarDrawer() {
+  document.getElementById('hist-drawer')?.classList.remove('open');
+  document.getElementById('hist-overlay')?.classList.remove('show');
+}
+
+function fechaRelativa(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const diff = Math.floor((Date.now() - d.getTime()) / 86400000);
+  if (diff <= 0) return 'Hoy';
+  if (diff === 1) return 'Ayer';
+  if (diff < 7) return `Hace ${diff} días`;
+  return d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+// Lista las conversaciones en el drawer (paginado de a HIST_PAGE).
+async function cargarConversaciones(reset = true) {
+  const list = document.getElementById('hist-list');
+  const verMas = document.getElementById('btn-hist-vermas');
+  const empty = document.getElementById('hist-empty');
+  if (!list) return;
+  if (reset) { histOffset = 0; list.innerHTML = ''; }
+
+  let data = [];
+  try {
+    const res = await db.from('chat_conversaciones')
+      .select('id, titulo, updated_at')
+      .eq('user_id', CONFIG.USER_ID)
+      .order('updated_at', { ascending: false })
+      .range(histOffset, histOffset + HIST_PAGE - 1);
+    data = res.data || [];
+  } catch (err) {
+    console.warn('No se pudo cargar el historial:', err);
+  }
+  histOffset += data.length;
+
+  if (empty) empty.style.display = (reset && data.length === 0) ? 'block' : 'none';
+
+  data.forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'hist-item' + (c.id === conversacionActual ? ' active' : '');
+    item.innerHTML = `
+      <button class="hist-item-main" type="button">
+        <span class="hist-item-title">${escapeHtml(c.titulo || 'Conversación')}</span>
+        <span class="hist-item-date">${fechaRelativa(c.updated_at)}</span>
+      </button>
+      <button class="hist-item-del" type="button" title="Borrar conversación">${iconTrash()}</button>`;
+    item.querySelector('.hist-item-main').addEventListener('click', () => abrirConversacion(c.id));
+    item.querySelector('.hist-item-del').addEventListener('click', (e) => {
+      e.stopPropagation();
+      borrarConversacion(c.id, item);
+    });
+    list.appendChild(item);
+  });
+
+  if (verMas) verMas.style.display = (data.length === HIST_PAGE) ? 'block' : 'none';
+}
+
+// Abre una conversación guardada: reconstruye el chat y el historial en memoria.
+async function abrirConversacion(id) {
+  let msgs = [];
+  try {
+    const { data } = await db.from('chat_mensajes')
+      .select('rol, contenido')
+      .eq('conversacion_id', id)
+      .order('created_at', { ascending: true });
+    msgs = data || [];
+  } catch (err) {
+    console.warn('No se pudo abrir la conversación:', err);
+    mostrarToastSafe('No se pudo abrir la conversación');
+    return;
+  }
+
+  historial.length = 0;
+  historyEl().innerHTML = '';
+  msgs.forEach(m => {
+    if (m.rol === 'user') renderUser(m.contenido);
+    else renderAssistantDone(m.contenido);
+    historial.push({ role: m.rol, content: m.contenido });
+  });
+  conversacionActual = id;
+  cerrarDrawer();
+  scrollDown();
+}
+
+// Borra una conversación (cascade elimina sus mensajes).
+async function borrarConversacion(id, itemEl) {
+  if (!confirm('¿Borrar esta conversación? No se puede deshacer.')) return;
+  try {
+    await db.from('chat_conversaciones').delete().eq('id', id);
+    itemEl?.remove();
+    if (id === conversacionActual) conversacionActual = null;
+  } catch (err) {
+    console.warn('No se pudo borrar la conversación:', err);
+    mostrarToastSafe('No se pudo borrar la conversación');
+  }
+}
 
 // ============ COMPOSER ============
 function autosize() {
@@ -460,7 +672,8 @@ function wireDisclaimer() {
 // ============ NUEVA CONVERSACIÓN ============
 function wireNueva() {
   document.getElementById('btn-nueva').addEventListener('click', () => {
-    if (!confirm('¿Quieres empezar una conversación nueva? Se perderá el historial actual.')) return;
+    // La conversación actual ya quedó guardada; basta con empezar una nueva en limpio.
+    conversacionActual = null;
     historial.length = 0;
     location.reload();
   });

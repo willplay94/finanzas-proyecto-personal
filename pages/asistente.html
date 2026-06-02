@@ -65,6 +65,7 @@
               <option value="gemma4:31b-cloud">Gemma 4 31B</option>
               <option value="gpt-oss:120b-cloud">GPT-OSS 120B</option>
             </select>
+            <button class="btn btn-outline btn-sm" id="btn-historial" title="Historial de conversaciones"><span id="i-historial"></span> Historial</button>
             <button class="btn btn-outline btn-sm" id="btn-nueva" title="Nueva conversación"><span id="i-refresh"></span> Nueva</button>
           </div>
         </div>
@@ -102,6 +103,20 @@
   </div>
 
   <div id="toast" class="toast"></div>
+
+  <!-- Drawer de historial de conversaciones -->
+  <div class="hist-overlay" id="hist-overlay"></div>
+  <aside class="hist-drawer" id="hist-drawer" aria-label="Historial de conversaciones">
+    <div class="hist-drawer-head">
+      <span class="hist-drawer-title">Historial</span>
+      <button class="hist-drawer-close" id="btn-hist-close" type="button" aria-label="Cerrar historial" title="Cerrar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="hist-list" id="hist-list"></div>
+    <div class="hist-empty" id="hist-empty" style="display:none;">Aún no tienes conversaciones guardadas.</div>
+    <button class="hist-vermas" id="btn-hist-vermas" type="button" style="display:none;">Ver más</button>
+  </aside>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js"></script>
