@@ -166,7 +166,9 @@ async function cargarGastosTarjetaPage() {
   gastosTarjetaCache = gastos.filter(g => g.gastos_con_tarjeta);
 
   poblarFiltrosTarjetas(gastosTarjetaCache);
-  renderizarGastosTarjetaFiltrados(gastosTarjetaCache);
+  // Renderizar via aplicarFiltrosTarjetas() para preservar el filtro activo
+  // tras recargas por toggle pagado / editar / eliminar.
+  aplicarFiltrosTarjetas();
 }
 
 function poblarFiltrosTarjetas(gastos) {

@@ -76,6 +76,7 @@ async function inicializarApp() {
     document.getElementById('filtro-gasto-categoria').addEventListener('change', aplicarFiltrosGastos);
     document.getElementById('filtro-gasto-tipo').addEventListener('change', aplicarFiltrosGastos);
     document.getElementById('filtro-gasto-pagado').addEventListener('change', aplicarFiltrosGastos);
+    document.getElementById('filtro-gasto-prioridad').addEventListener('change', aplicarFiltrosGastos);
     document.getElementById('filtro-ingreso-categoria').addEventListener('change', aplicarFiltrosIngresos);
     document.getElementById('filtro-ingreso-tipo').addEventListener('change', aplicarFiltrosIngresos);
     document.getElementById('filtro-ingreso-recibido').addEventListener('change', aplicarFiltrosIngresos);
@@ -286,13 +287,15 @@ async function cargarDashboard() {
     });
   }
 
-  // Guardar en cache y renderizar con filtros
+  // Guardar en cache y renderizar respetando los filtros activos.
+  // Importante: renderizar via aplicarFiltros*() (no directo) para que un
+  // filtro activo sobreviva a recargas por toggle pagado / editar / eliminar.
   gastosMesCache = gastos;
   ingresosMesCache = ingresos;
   poblarFiltrosGastos(gastos);
   poblarFiltrosIngresos(ingresos);
-  renderizarTablaGastosUnificada(gastos, 'gastos-list');
-  renderizarTablaIngresos(ingresos);
+  aplicarFiltrosGastos();
+  aplicarFiltrosIngresos();
 
   // Renderizar graficos
   renderizarGraficos(gastos);
