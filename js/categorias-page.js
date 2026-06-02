@@ -300,7 +300,7 @@ function abrirModalEliminarCategoria(tipo, id) {
     detail.textContent = 'Ningún registro la usa. Esta acción no se puede deshacer.';
     reasignarGroup.style.display = 'none';
   } else {
-    detail.textContent = `Hay ${conteo} ${conteo === 1 ? sustantivo : sustantivo + 's'} que usan esta categoría. Elegí qué hacer con esos registros:`;
+    detail.textContent = `Hay ${conteo} ${conteo === 1 ? sustantivo : sustantivo + 's'} que usan esta categoría. Elige qué hacer con esos registros:`;
     reasignarGroup.style.display = '';
     // Build options: other categories of same tipo + "Sin categoría"
     const otras = cache.filter(c => c.id !== cat.id);

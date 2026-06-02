@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Saludo personalizado
     const nombrePila = (s.user.email || '').split('@')[0].split('.')[0];
     if (nombrePila) {
-      document.getElementById('welcome-title').textContent = `Hola ${capitalizar(nombrePila)}. ¿Qué querés saber de tus finanzas?`;
+      document.getElementById('welcome-title').textContent = `Hola ${capitalizar(nombrePila)}. ¿Qué quieres saber de tus finanzas?`;
     }
 
     // Selector de modelo
@@ -385,7 +385,7 @@ async function enviar(texto) {
     // Si terminó sin content y solo había thinking (raro), aún así limpio el indicador
     if (!shell) {
       document.getElementById('thinking-msg')?.remove();
-      renderError('El modelo terminó sin generar respuesta. Probá con otro modelo o reformulá la pregunta.');
+      renderError('El modelo terminó sin generar respuesta. Prueba con otro modelo o reformula la pregunta.');
       historial.pop();
       return;
     }
@@ -460,7 +460,7 @@ function wireDisclaimer() {
 // ============ NUEVA CONVERSACIÓN ============
 function wireNueva() {
   document.getElementById('btn-nueva').addEventListener('click', () => {
-    if (!confirm('¿Querés empezar una conversación nueva? Se perderá el historial actual.')) return;
+    if (!confirm('¿Quieres empezar una conversación nueva? Se perderá el historial actual.')) return;
     historial.length = 0;
     location.reload();
   });

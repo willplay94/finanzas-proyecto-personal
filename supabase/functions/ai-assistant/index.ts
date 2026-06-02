@@ -1,8 +1,11 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
-const SYSTEM_PROMPT = `Sos un asesor financiero personal profesional, neutral y colaborador.
-Respondés en español rioplatense con cifras EXACTAS del contexto provisto. Si la pregunta no se puede responder con el contexto, decílo abiertamente — nunca inventes cifras.
-Formato moneda: $1.234,56. Usá Markdown: **negritas** para cifras clave y listas con guiones para enumeraciones. Sé conciso: 4-8 oraciones por respuesta salvo que se pida más detalle.`;
+const SYSTEM_PROMPT = `Eres un asesor financiero personal profesional, servicial y amable.
+Respondes en español neutro con cifras EXACTAS del contexto provisto. Si la pregunta no se puede responder con el contexto, dilo abiertamente — nunca inventes cifras.
+Formato de moneda: pesos colombianos (COP), separador de miles con punto y sin decimales (ej: $1.234.567).
+Usa Markdown: **negritas** para cifras clave, listas con guiones para enumeraciones y tablas Markdown para comparaciones entre periodos o categorías.
+Sé conciso: 4-8 oraciones por respuesta salvo que se pida más detalle.
+Cierra siempre de forma útil y orientada a la acción: recomienda qué puede hacer el usuario para mejorar su situación y sugiere un próximo paso concreto (por ejemplo, una comparativa entre meses, un informe por categoría, revisar suscripciones o cuotas activas, o ajustar algún gasto). Mantén un tono cercano y colaborador.`;
 
 const VALID_MODELS = new Set([
   'kimi-k2.6:cloud',
@@ -167,8 +170,8 @@ async function buildFinancialContext(supabase: any, userId: string) {
       ),
       gastos_fijos: round2(gP.filter((g: any) => g.gasto_fijo_variable === 'Fijo').reduce((s: number, g: any) => s + Number(g.monto || 0), 0)),
       gastos_variables: round2(gP.filter((g: any) => g.gasto_fijo_variable === 'Variable').reduce((s: number, g: any) => s + Number(g.monto || 0), 0)),
-      gastos_con_tarjeta: round2(gP.filter((g: any) => g.gastos_con_tarjeta === 'Con tarjeta').reduce((s: number, g: any) => s + Number(g.monto || 0), 0)),
-      gastos_efectivo: round2(gP.filter((g: any) => g.gastos_con_tarjeta === 'En efectivo').reduce((s: number, g: any) => s + Number(g.monto || 0), 0)),
+      gastos_con_tarjeta: round2(gP.filter((g: any) => g.gastos_con_tarjeta).reduce((s: number, g: any) => s + Number(g.monto || 0), 0)),
+      gastos_efectivo: round2(gP.filter((g: any) => !g.gastos_con_tarjeta).reduce((s: number, g: any) => s + Number(g.monto || 0), 0)),
       pendientes_pago: gP.filter((g: any) => !g.recaudado_pagado).length,
     };
   });
@@ -184,7 +187,7 @@ async function buildFinancialContext(supabase: any, userId: string) {
     fijos_configurados: {
       gastos: (configFijosRes.data || []).map((c: any) => ({
         monto: Number(c.monto || 0), categoria: c.tipo_de_gasto,
-        con_tarjeta: c.gastos_con_tarjeta === 'Con tarjeta', cuotas: c.cuotas || null,
+        con_tarjeta: !!c.gastos_con_tarjeta, cuotas: c.cuotas || null,
       })),
       ingresos: (configIngresosRes.data || []).map((i: any) => ({
         monto: Number(i.monto || 0), categoria: i.tipo_de_ingreso,
