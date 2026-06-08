@@ -88,7 +88,19 @@
         </div>
 
         <div class="chat-composer">
+          <div class="skills-pop" id="habilidades-pop" hidden>
+            <div class="skills-pop-head">
+              <span class="skills-pop-title"><span id="i-skills-head"></span> Habilidades del asistente</span>
+              <button class="skills-pop-close" id="btn-habilidades-close" type="button" aria-label="Cerrar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="skills-pop-body" id="habilidades-lista"></div>
+            <div class="skills-pop-foot">Las acciones de registro/cambio siempre te piden confirmación antes de guardar.</div>
+          </div>
+          <div class="skill-activa" id="skill-activa" hidden></div>
           <div class="chat-composer-box">
+            <button class="chat-composer-skills" id="btn-habilidades" type="button" title="Habilidades del asistente" aria-label="Ver habilidades"><span id="i-habilidades"></span></button>
             <textarea id="chat-input" rows="1" placeholder="Pregúntale algo sobre tus finanzas..."></textarea>
             <button class="chat-composer-send" id="btn-send" disabled title="Enviar (Enter)"><span id="i-send"></span></button>
           </div>
@@ -123,6 +135,7 @@
   <script src="../js/supabase.js"></script>
   <script src="../js/utils.js"></script>
   <script src="../js/sidebar.js"></script>
+  <script src="../js/asistente-skills.js"></script>
   <script src="../js/asistente.js"></script>
 </body>
 

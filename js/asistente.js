@@ -16,11 +16,22 @@ const iconTrendUp   = () => _svg('<polyline points="23 6 13.5 15.5 8.5 10.5 1 18
 const iconTrendDown = () => _svg('<polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>', 12);
 const iconHistory   = () => _svg('<path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l3 2"/>', 14);
 const iconTrash     = () => _svg('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', 14);
+const iconSkills    = (s = 18) => _svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>', s);
 
 // ============ ESTADO ============
 const historial = [];
 let busy = false;
 let session = null;
+let habilidadSeleccionada = null; // habilidad elegida desde el panel (estilo skill de Claude)
+
+// Ejemplos (placeholder) que guían al usuario al elegir una habilidad desde el panel.
+const EJEMPLOS_HABILIDAD = {
+  crear_gasto: 'Ej: 50.000 en Mercado con la tarjeta Nu',
+  crear_ingreso: 'Ej: 2.000.000 de salario',
+  crear_gasto_anual: 'Ej: SOAT 1.200.000 en 6 cuotas desde julio',
+  marcar_pagado: 'Ej: marca como pagado el arriendo',
+  marcar_recibido: 'Ej: marca como recibido el salario',
+};
 
 // Historial persistente de conversaciones
 let conversacionActual = null;        // id de la conversación abierta (null = nueva, aún sin guardar)
@@ -48,6 +59,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('i-historial').innerHTML  = iconHistory();
     document.getElementById('i-sparkle').innerHTML    = iconSparkle();
     document.getElementById('i-send').innerHTML       = iconSend();
+    document.getElementById('i-habilidades').innerHTML = iconSkills(18);
+    const iSkillsHead = document.getElementById('i-skills-head');
+    if (iSkillsHead) iSkillsHead.innerHTML = iconSkills(14);
 
     // Saludo personalizado
     const nombrePila = (s.user.email || '').split('@')[0].split('.')[0];
@@ -64,10 +78,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Cargar contexto del periodo activo y armar chips
     await cargarContextoYsugerencias();
 
+    // Cargar caches para las habilidades (categorías, tarjetas, períodos).
+    try {
+      if (typeof cargarCachesHabilidades === 'function') await cargarCachesHabilidades();
+    } catch (e) { console.warn('No se pudieron cargar las caches de habilidades:', e); }
+
     wireComposer();
     wireNueva();
     wireHistorial();
     wireDisclaimer();
+    wireHabilidades();
     document.getElementById('chat-input').focus();
   } catch (err) {
     console.error('Error inicializando asistente:', err);
@@ -236,11 +256,15 @@ function renderMarkdown(txt) {
 const historyEl = () => document.getElementById('chat-history');
 const welcomeEl = () => document.getElementById('welcome');
 
-function renderUser(text) {
+function renderUser(text, skillName) {
   const div = document.createElement('div');
   div.className = 'chat-msg user';
+  const tag = skillName
+    ? `<div class="user-skill-tag">${iconSkills(11)} ${escapeHtml(etiquetaHabilidad(skillName))}</div>`
+    : '';
   div.innerHTML = `
     <div class="chat-bubble">
+      ${tag}
       <div class="chat-bubble-content">${escapeHtml(text)}</div>
     </div>`;
   historyEl().appendChild(div);
@@ -334,7 +358,9 @@ function renderAssistantDone(text) {
   return shell;
 }
 
-// ============ ENVIAR MENSAJE — STREAMING REAL ============
+// ============ ENVIAR MENSAJE — STREAMING + HABILIDADES (tool-calling) ============
+const MAX_RONDAS_TOOLS = 5; // tope de seguridad para el loop de herramientas
+
 async function enviar(texto) {
   texto = (texto || '').trim();
   if (!texto || busy) return;
@@ -344,112 +370,247 @@ async function enviar(texto) {
   const w = welcomeEl();
   if (w && w.parentNode) w.remove();
 
-  renderUser(texto);
+  // Habilidad elegida desde el panel (si la hay): se muestra en la burbuja y se le indica
+  // explícitamente al modelo que use esa habilidad. Lo que se persiste/se ve es el texto del usuario.
+  const seleccion = habilidadSeleccionada;
+  renderUser(texto, seleccion);
   document.getElementById('chat-input').value = '';
+  limpiarHabilidadSeleccionada();
   autosize();
 
   const model = document.getElementById('selector-modelo').value;
-  historial.push({ role: 'user', content: texto });
+  const contentModelo = seleccion
+    ? `(Instrucción: usa la habilidad "${seleccion}" para esta solicitud.) ${texto}`
+    : texto;
+  historial.push({ role: 'user', content: contentModelo });
 
   // Persistir el mensaje del usuario (crea la conversación si es la primera).
   await persistirUsuario(texto, model);
 
-  await delay(150);
-  renderThinking();
-
   try {
-    const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/ai-assistant`, {
+    await ejecutarRondas(model);
+  } catch (err) {
+    console.error('Error en la conversación:', err);
+    renderError(`Error de red: ${err.message || err}`);
+  } finally {
+    busy = false;
+    updateSendState();
+  }
+}
+
+// Loop de conversación: cada ronda consulta al modelo; si pide herramientas, las procesa
+// (lectura automática / escritura con confirmación) y vuelve a consultar para la respuesta NL.
+async function ejecutarRondas(model) {
+  for (let ronda = 0; ronda < MAX_RONDAS_TOOLS; ronda++) {
+    await delay(120);
+    renderThinking();
+    const { finalContent, toolCalls, shell, error } = await streamTurno(model);
+
+    if (error) { renderError(error); return; }
+
+    if (toolCalls && toolCalls.length) {
+      // Deja visible cualquier texto que el modelo haya narrado antes de pedir la herramienta.
+      if (shell) shell.querySelector('[data-stream="content"]')?.classList.remove('streaming');
+      // Registra el turno del asistente con las tool_calls.
+      historial.push({ role: 'assistant', content: finalContent || '', tool_calls: toolCalls });
+      // Procesa cada habilidad y agrega su resultado como turno `tool`.
+      for (const tc of toolCalls) {
+        const resultado = await procesarToolCall(tc);
+        historial.push({ role: 'tool', tool_name: tc.function?.name, content: JSON.stringify(resultado) });
+      }
+      continue; // nueva ronda: el modelo responde con los resultados
+    }
+
+    // Respuesta final en texto.
+    if (finalContent && finalContent.trim()) {
+      historial.push({ role: 'assistant', content: finalContent });
+      await persistirAsistente(finalContent, model);
+      if (shell) {
+        const actions = shell.querySelector('.chat-msg-actions');
+        if (actions) { actions.style.display = 'flex'; wireCopy(actions.querySelector('[data-action="copy"]'), finalContent); }
+      }
+    } else if (!shell) {
+      document.getElementById('thinking-msg')?.remove();
+      renderError('El modelo terminó sin generar respuesta. Prueba con otro modelo o reformula la pregunta.');
+    }
+    return;
+  }
+  document.getElementById('thinking-msg')?.remove();
+  renderError('Se alcanzó el máximo de pasos de herramientas. Reformula la solicitud.');
+}
+
+// Hace UNA llamada al edge function y consume el stream NDJSON.
+// Devuelve { finalContent, toolCalls, shell } o { error }.
+async function streamTurno(model) {
+  let res;
+  try {
+    res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/ai-assistant`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${session.access_token}`,
         'Content-Type': 'application/json',
         'apikey': CONFIG.SUPABASE_ANON_KEY,
       },
-      body: JSON.stringify({ messages: historial, model }),
+      body: JSON.stringify({
+        messages: historial,
+        model,
+        tools: (typeof getToolSchemas === 'function') ? getToolSchemas() : undefined,
+      }),
     });
+  } catch (err) {
+    document.getElementById('thinking-msg')?.remove();
+    return { error: `Error de red: ${err.message || err}` };
+  }
 
-    if (!res.ok) {
-      let detail = '';
-      try { const j = await res.json(); detail = j.error || JSON.stringify(j); } catch { detail = await res.text(); }
-      renderError(`Error ${res.status}: ${detail || 'no se pudo obtener respuesta'}`);
-      historial.pop();
-      return;
-    }
-    if (!res.body) {
-      renderError('Respuesta sin cuerpo desde el servidor.');
-      historial.pop();
-      return;
-    }
+  if (!res.ok) {
+    let detail = '';
+    try { const j = await res.json(); detail = j.error || JSON.stringify(j); } catch { detail = await res.text(); }
+    document.getElementById('thinking-msg')?.remove();
+    return { error: `Error ${res.status}: ${detail || 'no se pudo obtener respuesta'}` };
+  }
+  if (!res.body) {
+    document.getElementById('thinking-msg')?.remove();
+    return { error: 'Respuesta sin cuerpo desde el servidor.' };
+  }
 
-    let shell = null;
-    let target = null;
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let finalContent = '';
-    let thinkingBuf = '';
+  let shell = null, target = null;
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '', finalContent = '', thinkingBuf = '';
+  const toolCalls = [];
 
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop() || '';
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        try {
-          const chunk = JSON.parse(line);
-          const msg = chunk.message || {};
-          if (msg.thinking && !msg.content) {
-            thinkingBuf += msg.thinking;
-            updateThinkingLabel(thinkingBuf);
-          }
-          if (msg.content) {
-            if (!shell) {
-              shell = renderAssistantShell();
-              target = shell.querySelector('[data-stream="content"]');
-            }
-            finalContent += msg.content;
-            target.innerHTML = renderMarkdown(finalContent);
-            scrollDown();
-          }
-          if (chunk.error) {
-            if (!shell) { shell = renderAssistantShell(); target = shell.querySelector('[data-stream="content"]'); }
-            target.innerHTML = `<div class="chat-error">${escapeHtml(chunk.error)}</div>`;
-          }
-        } catch {
-          // línea NDJSON parcial o malformada, ignorar
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() || '';
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      try {
+        const chunk = JSON.parse(line);
+        const msg = chunk.message || {};
+        // El tool_call llega completo en un solo chunk (verificado en el spike). Tomamos el primero.
+        if (Array.isArray(msg.tool_calls) && msg.tool_calls.length && toolCalls.length === 0) {
+          for (const tc of msg.tool_calls) toolCalls.push(tc);
         }
+        if (msg.thinking && !msg.content) {
+          thinkingBuf += msg.thinking;
+          updateThinkingLabel(thinkingBuf);
+        }
+        if (msg.content) {
+          if (!shell) { shell = renderAssistantShell(); target = shell.querySelector('[data-stream="content"]'); }
+          finalContent += msg.content;
+          target.innerHTML = renderMarkdown(finalContent);
+          scrollDown();
+        }
+        if (chunk.error) {
+          if (!shell) { shell = renderAssistantShell(); target = shell.querySelector('[data-stream="content"]'); }
+          target.innerHTML = `<div class="chat-error">${escapeHtml(chunk.error)}</div>`;
+        }
+      } catch {
+        // línea NDJSON parcial o malformada, ignorar
       }
     }
-
-    // Si terminó sin content y solo había thinking (raro), aún así limpio el indicador
-    if (!shell) {
-      document.getElementById('thinking-msg')?.remove();
-      renderError('El modelo terminó sin generar respuesta. Prueba con otro modelo o reformula la pregunta.');
-      historial.pop();
-      return;
-    }
-
-    target.classList.remove('streaming');
-    historial.push({ role: 'assistant', content: finalContent });
-
-    // Persistir la respuesta del asistente.
-    await persistirAsistente(finalContent, model);
-
-    // Acciones
-    const actions = shell.querySelector('.chat-msg-actions');
-    actions.style.display = 'flex';
-    wireCopy(actions.querySelector('[data-action="copy"]'), finalContent);
-
-  } catch (err) {
-    console.error('Error stream:', err);
-    renderError(`Error de red: ${err.message || err}`);
-    historial.pop();
-  } finally {
-    busy = false;
-    updateSendState();
   }
+
+  if (!shell) document.getElementById('thinking-msg')?.remove();
+  else target.classList.remove('streaming');
+  return { finalContent, toolCalls, shell };
+}
+
+// Despacha una tool_call a su habilidad. Lectura → ejecuta directo; Escritura → confirma y ejecuta.
+async function procesarToolCall(tc) {
+  const name = tc.function?.name;
+  let args = tc.function?.arguments;
+  if (typeof args === 'string') { try { args = JSON.parse(args); } catch { args = {}; } }
+  args = args || {};
+
+  const skill = (typeof SKILLS !== 'undefined') ? SKILLS[name] : null;
+  if (!skill) return { error: `Habilidad desconocida: ${name}` };
+
+  // Muestra en el chat qué habilidad se está usando y con qué parámetros.
+  renderSkillEnUso(name, args);
+
+  try {
+    if (skill.tipo === 'lectura') {
+      return await skill.ejecutar(args);
+    }
+    // ESCRITURA: preparar (valida) → tarjeta de confirmación → ejecutar.
+    let prep;
+    try {
+      prep = await skill.preparar(args);
+    } catch (e) {
+      return { ok: false, error: e.message || String(e) };
+    }
+    const confirmado = await mostrarTarjetaConfirmacion(prep);
+    if (!confirmado) return { ok: false, cancelado: true, mensaje: 'El usuario canceló la acción; no se realizó ningún cambio.' };
+    return await skill.ejecutar(prep);
+  } catch (e) {
+    return { ok: false, error: e.message || String(e) };
+  }
+}
+
+// Badge visible en el chat con la habilidad invocada y sus parámetros (lectura o escritura).
+function renderSkillEnUso(name, args) {
+  document.getElementById('thinking-msg')?.remove();
+  const label = etiquetaHabilidad(name);
+  const tipo = (typeof SKILLS !== 'undefined' && SKILLS[name]) ? SKILLS[name].tipo : 'lectura';
+  const tipoTxt = tipo === 'escritura' ? 'Registro · pedirá confirmación' : 'Consulta';
+  const params = Object.entries(args || {})
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([k, v]) => `<span class="skill-param"><b>${escapeHtml(k)}</b> ${escapeHtml(String(v))}</span>`)
+    .join('');
+  const div = document.createElement('div');
+  div.className = 'chat-msg assistant';
+  div.innerHTML = `
+    <div class="chat-avatar assistant">${iconSparkle(16)}</div>
+    <div class="chat-bubble">
+      <div class="skill-usage ${tipo}">
+        <div class="skill-usage-head">${iconSkills(13)}<span>Usando habilidad: <strong>${escapeHtml(label)}</strong></span><span class="skill-usage-tipo">${tipoTxt}</span></div>
+        ${params ? `<div class="skill-usage-params">${params}</div>` : ''}
+      </div>
+    </div>`;
+  historyEl().appendChild(div);
+  scrollDown();
+}
+
+// Tarjeta de confirmación human-in-the-loop. Resuelve a true (Confirmar) o false (Cancelar).
+function mostrarTarjetaConfirmacion(prep) {
+  return new Promise((resolve) => {
+    document.getElementById('thinking-msg')?.remove();
+    const div = document.createElement('div');
+    div.className = 'chat-msg assistant';
+    const filas = prep.campos.map(c => `
+      <div class="confirm-row">
+        <span class="confirm-label">${escapeHtml(c.label)}</span>
+        <span class="confirm-value">${escapeHtml(c.valor)}</span>
+      </div>`).join('');
+    div.innerHTML = `
+      <div class="chat-avatar assistant">${iconSparkle(16)}</div>
+      <div class="chat-bubble" style="flex:1;">
+        <div class="confirm-card">
+          <div class="confirm-head">${iconSparkle(14)}<span>${escapeHtml(prep.titulo)}</span></div>
+          <div class="confirm-body">${filas}</div>
+          <div class="confirm-actions">
+            <button class="confirm-btn cancel" data-confirm="no">Cancelar</button>
+            <button class="confirm-btn ok" data-confirm="yes">Confirmar</button>
+          </div>
+        </div>
+      </div>`;
+    historyEl().appendChild(div);
+    scrollDown();
+
+    const finalizar = (ok) => {
+      div.querySelectorAll('button').forEach(b => b.disabled = true);
+      div.querySelector('.confirm-card').classList.add(ok ? 'confirmed' : 'cancelled');
+      div.querySelector('.confirm-actions').innerHTML =
+        `<span class="confirm-status ${ok ? 'ok' : 'cancel'}">${ok ? '✓ Confirmado' : '✕ Cancelado'}</span>`;
+      resolve(ok);
+    };
+    div.querySelector('[data-confirm="yes"]').addEventListener('click', () => finalizar(true));
+    div.querySelector('[data-confirm="no"]').addEventListener('click', () => finalizar(false));
+  });
 }
 
 function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -667,6 +828,106 @@ function wireDisclaimer() {
     disc.style.display = 'none';
     localStorage.setItem('asistente-disclaimer-cerrado', '1');
   });
+}
+
+// ============ PANEL DE HABILIDADES ============
+// Construye la lista desde el registro SKILLS (fuente única de verdad) para que
+// siempre refleje las habilidades reales del asistente.
+function etiquetaHabilidad(name) {
+  const s = name.replace(/_/g, ' ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function construirListaHabilidades() {
+  const cont = document.getElementById('habilidades-lista');
+  if (!cont || typeof SKILLS === 'undefined') return;
+
+  const grupos = { lectura: [], escritura: [] };
+  for (const [name, s] of Object.entries(SKILLS)) {
+    if (grupos[s.tipo]) grupos[s.tipo].push({ name, desc: s.description });
+  }
+
+  const seccion = (titulo, items, clase) => items.length ? `
+    <div class="skills-group">
+      <div class="skills-group-title">${escapeHtml(titulo)}</div>
+      ${items.map(it => `
+        <button type="button" class="skill-item" data-skill="${escapeAttr(it.name)}">
+          <span class="skill-badge ${clase}"></span>
+          <div class="skill-text">
+            <span class="skill-name">${escapeHtml(etiquetaHabilidad(it.name))}</span>
+            <span class="skill-desc">${escapeHtml(it.desc)}</span>
+          </div>
+          <span class="skill-pick">Usar</span>
+        </button>`).join('')}
+    </div>` : '';
+
+  cont.innerHTML =
+    seccion('Consultar (automático)', grupos.lectura, 'lectura') +
+    seccion('Registrar y modificar (con confirmación)', grupos.escritura, 'escritura');
+}
+
+function cerrarPanelHabilidades() {
+  const pop = document.getElementById('habilidades-pop');
+  const btn = document.getElementById('btn-habilidades');
+  if (pop) pop.hidden = true;
+  if (btn) btn.classList.remove('active');
+}
+
+// Selecciona una habilidad (estilo skill de Claude): muestra un chip y deja que el usuario
+// escriba los parámetros en lenguaje natural; al enviar se le indica al modelo que la use.
+function seleccionarHabilidad(name) {
+  habilidadSeleccionada = name;
+  const chip = document.getElementById('skill-activa');
+  if (chip) {
+    chip.hidden = false;
+    chip.innerHTML = `
+      <span class="skill-activa-label">${iconSkills(13)} Habilidad: <strong>${escapeHtml(etiquetaHabilidad(name))}</strong></span>
+      <button class="skill-activa-clear" id="skill-activa-clear" type="button" title="Quitar habilidad" aria-label="Quitar habilidad">✕</button>`;
+    chip.querySelector('#skill-activa-clear').addEventListener('click', limpiarHabilidadSeleccionada);
+  }
+  const input = document.getElementById('chat-input');
+  if (input) {
+    input.placeholder = EJEMPLOS_HABILIDAD[name] || 'Describe los detalles en lenguaje natural…';
+    input.focus();
+  }
+  cerrarPanelHabilidades();
+}
+
+function limpiarHabilidadSeleccionada() {
+  habilidadSeleccionada = null;
+  const chip = document.getElementById('skill-activa');
+  if (chip) { chip.hidden = true; chip.innerHTML = ''; }
+  const input = document.getElementById('chat-input');
+  if (input) input.placeholder = 'Pregúntale algo sobre tus finanzas...';
+}
+
+function wireHabilidades() {
+  const btn = document.getElementById('btn-habilidades');
+  const pop = document.getElementById('habilidades-pop');
+  const cerrarBtn = document.getElementById('btn-habilidades-close');
+  if (!btn || !pop) return;
+
+  construirListaHabilidades();
+
+  const alternar = () => {
+    const abrir = pop.hidden;
+    pop.hidden = !abrir;
+    btn.classList.toggle('active', abrir);
+  };
+
+  btn.addEventListener('click', (e) => { e.stopPropagation(); alternar(); });
+  cerrarBtn?.addEventListener('click', cerrarPanelHabilidades);
+
+  // Click en una habilidad del panel → seleccionarla.
+  pop.addEventListener('click', (e) => {
+    const item = e.target.closest('.skill-item');
+    if (item && item.dataset.skill) seleccionarHabilidad(item.dataset.skill);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) cerrarPanelHabilidades();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarPanelHabilidades(); });
 }
 
 // ============ NUEVA CONVERSACIÓN ============
