@@ -675,3 +675,244 @@
   cursor: pointer;
 }
 .hist-vermas:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+/* ============ HABILIDADES: nota de lectura + tarjeta de confirmación ============ */
+.habilidad-nota {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-ring);
+  border-radius: var(--radius-sm);
+  color: var(--accent-ice);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.confirm-card {
+  border: 1px solid var(--accent-ring);
+  background: var(--bg-raised);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  max-width: 460px;
+  box-shadow: var(--shadow-lg);
+}
+.confirm-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--accent-soft);
+  color: var(--accent-ice);
+  font-weight: 700;
+  font-size: 13.5px;
+  border-bottom: 1px solid var(--accent-ring);
+}
+.confirm-body { padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+.confirm-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.confirm-label { color: var(--text-muted); font-weight: 500; flex-shrink: 0; }
+.confirm-value { color: var(--text-primary); font-weight: 600; text-align: right; }
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+}
+.confirm-btn {
+  padding: 7px 16px;
+  border-radius: var(--radius-xs);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  transition: background .15s, opacity .15s;
+}
+.confirm-btn.cancel { background: var(--bg-card); color: var(--text-secondary); }
+.confirm-btn.cancel:hover { background: var(--bg-hover); color: var(--text-primary); }
+.confirm-btn.ok { background: var(--accent); color: #fff; border-color: var(--accent); }
+.confirm-btn.ok:hover { background: var(--accent-hover); }
+.confirm-btn:disabled { opacity: .5; cursor: default; }
+.confirm-status { font-size: 13px; font-weight: 700; }
+.confirm-status.ok { color: var(--green); }
+.confirm-status.cancel { color: var(--text-muted); }
+.confirm-card.confirmed { border-color: var(--green); }
+.confirm-card.cancelled { opacity: .72; }
+
+/* ============ BOTÓN + PANEL DE HABILIDADES ============ */
+.chat-composer-skills {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: var(--bg-raised);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.chat-composer-skills:hover { background: var(--bg-hover); color: var(--text-primary); }
+.chat-composer-skills.active {
+  background: var(--accent-soft);
+  color: var(--accent-ice);
+  border-color: var(--accent-ring);
+}
+
+.skills-pop {
+  position: absolute;
+  left: 28px;
+  bottom: calc(100% - 10px);
+  width: min(420px, calc(100% - 56px));
+  max-height: 60vh;
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  z-index: 40;
+  animation: skillsPopIn 0.14s ease-out;
+}
+@keyframes skillsPopIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.skills-pop-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0;
+  background: var(--bg-card);
+  border-radius: 14px 14px 0 0;
+}
+.skills-pop-title {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 700; font-size: 14px; color: var(--text-primary);
+}
+.skills-pop-close {
+  background: none; border: none; color: var(--text-muted);
+  cursor: pointer; display: flex; padding: 4px; border-radius: 6px;
+}
+.skills-pop-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+.skills-pop-body { padding: 8px 14px 4px; }
+.skills-group { margin-bottom: 12px; }
+.skills-group-title {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.04em; color: var(--text-muted);
+  margin: 6px 0 8px;
+}
+.skill-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 8px;
+  border-top: 1px solid var(--border);
+  width: 100%;
+  background: none;
+  border-left: none; border-right: none; border-bottom: none;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.12s;
+}
+.skill-item:hover { background: var(--bg-hover); }
+.skills-group .skill-item:first-of-type { border-top: none; }
+.skill-pick {
+  margin-left: auto;
+  align-self: center;
+  flex-shrink: 0;
+  font-size: 11px; font-weight: 700;
+  color: var(--accent-ice);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-ring);
+  padding: 3px 9px; border-radius: 999px;
+  opacity: 0; transition: opacity 0.12s;
+}
+.skill-item:hover .skill-pick { opacity: 1; }
+
+/* Chip de habilidad seleccionada (encima del input) */
+.skill-activa {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 8px;
+  padding: 7px 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-ring);
+  border-radius: 10px;
+  font-size: 12.5px; color: var(--accent-ice);
+  width: fit-content;
+  max-width: 100%;
+}
+/* El atributo [hidden] debe ganarle al display:flex de arriba (si no, se pinta una pastilla vacía). */
+.skill-activa[hidden] { display: none; }
+.skill-activa-label { display: inline-flex; align-items: center; gap: 6px; }
+.skill-activa-label strong { color: var(--text-primary); }
+.skill-activa-clear {
+  background: none; border: none; color: var(--text-muted);
+  cursor: pointer; font-size: 13px; line-height: 1;
+  padding: 2px 4px; border-radius: 5px;
+}
+.skill-activa-clear:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+/* Etiqueta de habilidad en la burbuja del usuario */
+.user-skill-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-bottom: 5px;
+  font-size: 11px; font-weight: 600;
+  color: var(--accent-ice);
+  opacity: 0.95;
+}
+
+/* Badge "usando habilidad" dentro del chat */
+.skill-usage {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--bg-raised);
+  border-radius: 10px;
+  padding: 9px 12px;
+  max-width: 460px;
+}
+.skill-usage.escritura { border-left-color: var(--green); }
+.skill-usage-head {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 13px; color: var(--text-primary);
+}
+.skill-usage-head strong { font-weight: 700; }
+.skill-usage-tipo {
+  margin-left: auto;
+  font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.03em; color: var(--text-muted);
+}
+.skill-usage-params {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-top: 8px;
+}
+.skill-param {
+  font-size: 11.5px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 8px;
+  color: var(--text-secondary);
+}
+.skill-param b { color: var(--text-primary); font-weight: 600; margin-right: 3px; }
+.skill-badge {
+  width: 8px; height: 8px; border-radius: 50%;
+  margin-top: 5px; flex-shrink: 0;
+}
+.skill-badge.lectura { background: var(--accent); }
+.skill-badge.escritura { background: var(--green); }
+.skill-text { display: flex; flex-direction: column; gap: 2px; }
+.skill-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.skill-desc { font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
+.skills-pop-foot {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px; color: var(--text-muted);
+  position: sticky; bottom: 0;
+  background: var(--bg-card);
+  border-radius: 0 0 14px 14px;
+}
