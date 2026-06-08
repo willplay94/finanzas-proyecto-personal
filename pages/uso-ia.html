@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Uso de IA - Finanzas Personales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/uso-ia.css">
+  <script>
+    // Aplica el tema persistido al <html> antes del primer pintado (evita parpadeo al navegar).
+    (function () {
+      try {
+        if (localStorage.getItem('darkMode') === 'false') {
+          document.documentElement.classList.add('light-mode');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+
+<body>
+
+  <div class="app-layout">
+
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="btn-hamburger" id="btn-hamburger" aria-label="Abrir menú">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <span class="user-email" id="user-email">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="user-email-text"></span>
+        </span>
+      </div>
+      <div class="top-bar-right">
+        <button class="btn btn-outline" id="btn-cerrar-sesion">Cerrar Sesión</button>
+      </div>
+    </header>
+
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="content-area">
+      <main class="page-content active">
+
+        <h2 class="periodo-titulo">Uso de IA</h2>
+        <p class="page-description">Consumo de tokens del asistente: cuántos entran y salen, con qué modelo y cuántas interacciones. Cifras medidas con los conteos del propio Ollama.</p>
+
+        <!-- Resumen total -->
+        <div class="summary-grid">
+          <div class="summary-card">
+            <span class="summary-card-label">Tokens totales</span>
+            <span class="summary-card-value" id="uso-tokens-total">—</span>
+            <span class="summary-card-sub">Entrada + salida (histórico)</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-card-label">Tokens de entrada</span>
+            <span class="summary-card-value" id="uso-tokens-in">—</span>
+            <span class="summary-card-sub">Prompt enviado al modelo</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-card-label">Tokens de salida</span>
+            <span class="summary-card-value" id="uso-tokens-out">—</span>
+            <span class="summary-card-sub">Respuesta generada</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-card-label">Interacciones</span>
+            <span class="summary-card-value" id="uso-interacciones">—</span>
+            <span class="summary-card-sub">Llamadas al asistente</span>
+          </div>
+        </div>
+
+        <!-- Gráficos -->
+        <h3 class="section-title" style="margin: 6px 0 12px;">Gráficos</h3>
+        <div class="chart-card" style="margin-bottom: 14px;">
+          <h3>Tokens por mes — entrada vs salida</h3>
+          <div class="chart-container"><canvas id="chart-tokens-mes"></canvas></div>
+        </div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>Tokens por modelo</h3>
+            <div class="chart-container"><canvas id="chart-tokens-modelo"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h3>Interacciones por modelo</h3>
+            <div class="chart-container"><canvas id="chart-inter-modelo"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Ventanas de Ollama (proxy propio) -->
+        <div class="section">
+          <div class="section-header">
+            <h3 class="section-title">Ventanas de Ollama (medición propia)</h3>
+          </div>
+          <div class="uso-window-grid">
+            <div class="uso-window-card">
+              <span class="uso-window-label">Últimas 5 horas <em>(ventana de sesión)</em></span>
+              <span class="uso-window-value" id="uso-5h-tokens">—</span>
+              <span class="uso-window-sub" id="uso-5h-count">— interacciones</span>
+            </div>
+            <div class="uso-window-card">
+              <span class="uso-window-label">Últimos 7 días <em>(ventana semanal)</em></span>
+              <span class="uso-window-value" id="uso-7d-tokens">—</span>
+              <span class="uso-window-sub" id="uso-7d-count">— interacciones</span>
+            </div>
+          </div>
+          <p class="uso-note">
+            El límite de Ollama Pro no se mide en tokens sino en uso de GPU, con reseteos cada
+            <strong>5 horas</strong> (sesión) y <strong>7 días</strong> (semanal), y no se expone por API.
+            Estos números son <strong>nuestra propia medición</strong> de tokens en esas mismas ventanas, como referencia.
+            Para tu cupo real, consulta el panel de Ollama:
+            <a class="uso-link" href="https://ollama.com/settings" target="_blank" rel="noopener">ollama.com/settings</a>.
+          </p>
+        </div>
+
+        <!-- Por modelo -->
+        <div class="section">
+          <div class="section-header">
+            <h3 class="section-title">Consumo por modelo</h3>
+          </div>
+          <div class="uso-table-wrap">
+            <table class="uso-table">
+              <thead>
+                <tr>
+                  <th>Modelo</th>
+                  <th class="num">Interacciones</th>
+                  <th class="num">Tokens entrada</th>
+                  <th class="num">Tokens salida</th>
+                  <th class="num">Total</th>
+                </tr>
+              </thead>
+              <tbody id="uso-modelo-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Por mes -->
+        <div class="section">
+          <div class="section-header">
+            <h3 class="section-title">Consumo por mes</h3>
+          </div>
+          <div class="uso-table-wrap">
+            <table class="uso-table">
+              <thead>
+                <tr>
+                  <th>Mes</th>
+                  <th class="num">Interacciones</th>
+                  <th class="num">Tokens entrada</th>
+                  <th class="num">Tokens salida</th>
+                  <th class="num">Total</th>
+                </tr>
+              </thead>
+              <tbody id="uso-mes-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="uso-empty" id="uso-vacio" style="display:none;">
+          Todavía no hay registros de uso. Habla con el Asistente IA y vuelve para ver tu consumo.
+        </div>
+
+      </main>
+    </div>
+
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/sidebar.js"></script>
+  <script src="../js/uso-ia-page.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const { data: { session } } = await db.auth.getSession();
+        if (!session) { window.location.href = '../login.html'; return; }
+        CONFIG.USER_ID = session.user.id;
+        document.getElementById('user-email-text').textContent = session.user.email;
+        document.getElementById('sidebar').innerHTML = getSidebarHTML();
+        await inicializarSidebar();
+
+        await cargarUsoIA();
+      } catch (err) {
+        console.error('Error inicializando Uso de IA:', err);
+        if (typeof mostrarToast === 'function') mostrarToast('Error al cargar la página', 'error');
+      }
+    });
+  </script>
+</body>
+
+</html>

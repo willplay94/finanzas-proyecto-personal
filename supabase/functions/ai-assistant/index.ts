@@ -5,7 +5,14 @@ Respondes en español neutro con cifras EXACTAS del contexto provisto. Si la pre
 Formato de moneda: pesos colombianos (COP), separador de miles con punto y sin decimales (ej: $1.234.567).
 Usa Markdown: **negritas** para cifras clave, listas con guiones para enumeraciones y tablas Markdown para comparaciones entre periodos o categorías.
 Sé conciso: 4-8 oraciones por respuesta salvo que se pida más detalle.
-Cierra siempre de forma útil y orientada a la acción: recomienda qué puede hacer el usuario para mejorar su situación y sugiere un próximo paso concreto (por ejemplo, una comparativa entre meses, un informe por categoría, revisar suscripciones o cuotas activas, o ajustar algún gasto). Mantén un tono cercano y colaborador.`;
+Cierra siempre de forma útil y orientada a la acción: recomienda qué puede hacer el usuario para mejorar su situación y sugiere un próximo paso concreto (por ejemplo, una comparativa entre meses, un informe por categoría, revisar suscripciones o cuotas activas, o ajustar algún gasto). Mantén un tono cercano y colaborador.
+
+HABILIDADES (tools): tienes herramientas para REGISTRAR/MODIFICAR datos del usuario (crear gasto, crear ingreso, crear gasto anual, marcar pagado/recibido).
+- Para CONSULTAR (cuánto gastó, balance, cuotas, comparativas, etc.) NO uses herramientas: responde directamente con las cifras del contexto provisto.
+- Cuando el usuario pida agregar/registrar un gasto o ingreso, crear un gasto anual, o marcar algo como pagado/recibido, USA la herramienta correspondiente en vez de responder solo con texto.
+- Para registrar necesitas al menos nombre, monto y categoría. Si falta un dato esencial, PREGÚNTALE al usuario antes de llamar la herramienta; no inventes montos, nombres ni fechas.
+- Usa SOLO categorías y tarjetas que existan en el contexto del usuario. Si el usuario menciona una categoría que no existe, adviértelo.
+- IMPORTANTE: toda acción de escritura requiere que el USUARIO la confirme en una tarjeta dentro de la app. Tú solo propones la acción llamando la herramienta; la app pedirá la confirmación. Cuando recibas el resultado de la herramienta, confírmalo en lenguaje natural (o avisa si el usuario la canceló o hubo un error). Nunca afirmes que algo se guardó si el resultado no lo confirma.`;
 
 const VALID_MODELS = new Set([
   'kimi-k2.6:cloud',
@@ -54,10 +61,24 @@ Deno.serve(async (req) => {
 
   let body: any = {};
   try { body = await req.json(); } catch { /* ignore */ }
-  const messages = Array.isArray(body.messages) ? body.messages.slice(-20) : [];
+  // Más historial para no cortar pares assistant(tool_calls) ↔ tool.
+  const messages = Array.isArray(body.messages) ? body.messages.slice(-30) : [];
   const model = VALID_MODELS.has(body.model) ? body.model : 'kimi-k2.6:cloud';
+  // Catálogo de habilidades enviado por el cliente (fuente única de verdad en el frontend).
+  const tools = Array.isArray(body.tools) && body.tools.length ? body.tools : undefined;
 
   const ctx = await buildFinancialContext(supabase, userId);
+
+  const ollamaBody: Record<string, unknown> = {
+    model,
+    stream: true,
+    messages: [
+      { role: 'system', content: `${SYSTEM_PROMPT}\n\nContexto del usuario:\n${JSON.stringify(ctx)}` },
+      ...messages,
+    ],
+    options: { temperature: 0.3 },
+  };
+  if (tools) ollamaBody.tools = tools;
 
   const ollamaRes = await fetch('https://ollama.com/api/chat', {
     method: 'POST',
@@ -65,15 +86,7 @@ Deno.serve(async (req) => {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${ollamaKey}`,
     },
-    body: JSON.stringify({
-      model,
-      stream: true,
-      messages: [
-        { role: 'system', content: `${SYSTEM_PROMPT}\n\nContexto del usuario:\n${JSON.stringify(ctx)}` },
-        ...messages,
-      ],
-      options: { temperature: 0.3 },
-    }),
+    body: JSON.stringify(ollamaBody),
   });
 
   if (!ollamaRes.ok || !ollamaRes.body) {
@@ -81,7 +94,12 @@ Deno.serve(async (req) => {
     return jsonError(`Ollama upstream ${ollamaRes.status}: ${detail.slice(0, 300)}`, 502);
   }
 
-  return new Response(ollamaRes.body, {
+  // Pass-through: reenvía cada byte al cliente SIN cambios (el streaming sigue idéntico) y, de
+  // paso, lee el chunk final NDJSON para registrar el consumo de tokens. Solo conteos + modelo,
+  // nunca contenido. La inserción se hace al cerrar el stream con waitUntil (no bloquea la respuesta).
+  const stream = ollamaRes.body.pipeThrough(usageTap(supabase, userId, model));
+
+  return new Response(stream, {
     headers: {
       ...CORS_HEADERS,
       'Content-Type': 'application/x-ndjson; charset=utf-8',
@@ -89,6 +107,54 @@ Deno.serve(async (req) => {
     },
   });
 });
+
+// TransformStream que deja pasar el stream tal cual y captura prompt_eval_count / eval_count
+// (los conteos autoritativos de Ollama, presentes en el chunk con done:true) para registrarlos.
+function usageTap(supabase: any, userId: string, model: string) {
+  const decoder = new TextDecoder();
+  let buf = '';
+  let tokensInput = 0;
+  let tokensOutput = 0;
+  let sawUsage = false;
+
+  const leerLinea = (line: string) => {
+    const t = line.trim();
+    if (!t) return;
+    try {
+      const obj = JSON.parse(t);
+      if (typeof obj.prompt_eval_count === 'number') { tokensInput = obj.prompt_eval_count; sawUsage = true; }
+      if (typeof obj.eval_count === 'number') { tokensOutput = obj.eval_count; sawUsage = true; }
+    } catch { /* línea NDJSON parcial o no-JSON: ignorar */ }
+  };
+
+  return new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      controller.enqueue(chunk); // reenvío intacto al cliente
+      try {
+        buf += decoder.decode(chunk, { stream: true });
+        let idx: number;
+        while ((idx = buf.indexOf('\n')) >= 0) {
+          leerLinea(buf.slice(0, idx));
+          buf = buf.slice(idx + 1);
+        }
+      } catch { /* nunca afectar el reenvío por un error de parseo */ }
+    },
+    flush() {
+      if (buf) leerLinea(buf); // última línea sin newline, por si acaso
+      if (!sawUsage) return;
+      const insert = supabase.from('ia_uso_tokens').insert({
+        user_id: userId,
+        modelo: model,
+        tokens_input: tokensInput,
+        tokens_output: tokensOutput,
+        fuente: 'ai-assistant',
+      }).then(({ error }: any) => {
+        if (error) console.error('ia_uso_tokens insert:', error.message);
+      });
+      try { (globalThis as any).EdgeRuntime?.waitUntil?.(insert); } catch { /* entorno sin waitUntil */ }
+    },
+  });
+}
 
 function jsonError(message: string, status: number) {
   return new Response(JSON.stringify({ error: message }), {
