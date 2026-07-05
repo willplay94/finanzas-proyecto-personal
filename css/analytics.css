@@ -1,0 +1,14 @@
+/* ==================== ANALYTICS — estilos de la página de análisis ==================== */
+
+/* Tabs internos (reusa .toolbar-tab del toolbar global) */
+.analytics-tab { display: none; }
+.analytics-tab.active { display: block; }
+
+/* KPI de proyección: verde/rojo según signo */
+.kpi.positivo .kpi-value { color: var(--green); }
+
+/* Responsive de los grids de charts (overrides específicos de analytics) */
+@media (max-width: 900px) {
+  .grid-charts.gc-hero,
+  .grid-charts.gc-2 { grid-template-columns: 1fr; }
+}

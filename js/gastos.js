@@ -94,6 +94,7 @@ async function crearGasto(datos) {
   }
 
   mostrarToast('Gasto creado');
+  if (window.DatosGraficos) window.DatosGraficos.invalidarCacheHistoricos();
   return data?.[0] || null;
 }
 
@@ -135,6 +136,7 @@ async function actualizarGasto(id, datos) {
   }
 
   mostrarToast('Gasto actualizado');
+  if (window.DatosGraficos) window.DatosGraficos.invalidarCacheHistoricos();
   return true;
 }
 
@@ -146,6 +148,7 @@ async function eliminarGasto(id) {
     return false;
   }
   mostrarToast('Gasto eliminado');
+  if (window.DatosGraficos) window.DatosGraficos.invalidarCacheHistoricos();
   return true;
 }
 
@@ -158,6 +161,7 @@ async function togglePagadoGasto(id, estado) {
     console.error('Error:', error);
     return false;
   }
+  if (window.DatosGraficos) window.DatosGraficos.invalidarCacheHistoricos();
   return true;
 }
 

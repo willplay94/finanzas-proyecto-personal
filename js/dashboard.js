@@ -41,8 +41,14 @@ async function inicializarApp() {
     document.getElementById('form-gasto').addEventListener('submit', guardarGasto);
     document.getElementById('form-ingreso').addEventListener('submit', guardarIngreso);
 
-    document.getElementById('btn-nuevo-gasto').addEventListener('click', () => abrirModalGasto());
-    document.getElementById('btn-nuevo-ingreso').addEventListener('click', () => abrirModalIngreso());
+    // Botones "Nuevo Gasto/Ingreso" en la pestaña Movimientos
+    const btnGastoMov = document.getElementById('btn-nuevo-gasto-mov');
+    if (btnGastoMov) btnGastoMov.addEventListener('click', () => abrirModalGasto());
+    const btnIngresoMov = document.getElementById('btn-nuevo-ingreso-mov');
+    if (btnIngresoMov) btnIngresoMov.addEventListener('click', () => abrirModalIngreso());
+    // Botón "Ver movimientos" del dashboard
+    const btnVerMov = document.getElementById('btn-ver-movimientos');
+    if (btnVerMov) btnVerMov.addEventListener('click', () => navegarA('movimientos'));
 
     document.getElementById('btn-cerrar-modal-gasto').addEventListener('click', cerrarModalGasto);
     document.getElementById('btn-cerrar-modal-ingreso').addEventListener('click', cerrarModalIngreso);
@@ -139,6 +145,8 @@ function navegarA(pagina) {
   // Load page content
   if (pagina === 'dashboard') {
     cargarDashboard();
+  } else if (pagina === 'movimientos') {
+    cargarMovimientos();
   } else if (pagina === 'tarjetas') {
     cargarPaginaTarjetas();
   }
@@ -148,6 +156,8 @@ function navegarA(pagina) {
 async function recargarPaginaActual() {
   if (paginaActual === 'dashboard') {
     await cargarDashboard();
+  } else if (paginaActual === 'movimientos') {
+    await cargarMovimientos();
   } else if (paginaActual === 'tarjetas') {
     await cargarPaginaTarjetas();
   }
@@ -236,20 +246,37 @@ function sincronizarNotaEnCaches(id, tipo, nuevoTexto) {
 
 async function cargarDashboard() {
   const emptyMsg = document.getElementById('dashboard-empty-msg');
-  const sections = document.querySelectorAll('#page-dashboard .cards-grid, #page-dashboard .charts-grid, #page-dashboard .section');
+  const dashHeader = document.getElementById('dash-header');
+  const kpis = document.getElementById('dash-kpis');
+  const chartsHero = document.getElementById('dash-charts-hero');
+  const chartsSec = document.getElementById('dash-charts-secondary');
 
   if (!periodoActual) {
-    sections.forEach(s => s.style.display = 'none');
     if (emptyMsg) emptyMsg.style.display = 'flex';
+    if (dashHeader) dashHeader.style.display = 'none';
+    if (kpis) kpis.style.display = 'none';
+    if (chartsHero) chartsHero.style.display = 'none';
+    if (chartsSec) chartsSec.style.display = 'none';
     return;
   }
 
   if (emptyMsg) emptyMsg.style.display = 'none';
-  sections.forEach(s => s.style.display = '');
+  if (dashHeader) dashHeader.style.display = '';
+  if (kpis) kpis.style.display = '';
+  if (chartsHero) chartsHero.style.display = '';
+  if (chartsSec) chartsSec.style.display = '';
 
   const { anio, mes } = periodoActual;
 
-  // Cargar datos en paralelo
+  // Cargar datos del mes actual + históricos (12 meses) en paralelo.
+  // Los históricos alimentan los sparklines, deltas y el área trend.
+  const historicosPromise = (window.DatosGraficos)
+    ? window.DatosGraficos.cargarDatosHistoricos(12).catch(err => {
+        console.error('Error cargando históricos (dashboard):', err);
+        return [];
+      })
+    : Promise.resolve([]);
+
   const [gastos, ingresos, balanceData] = await Promise.all([
     obtenerGastosMes(anio, mes),
     obtenerIngresosMes(anio, mes),
@@ -258,6 +285,7 @@ async function cargarDashboard() {
       p_anio: anio,
       p_mes: mes,
     }),
+    historicosPromise,
   ]);
 
   if (balanceData.error) {
@@ -273,23 +301,49 @@ async function cargarDashboard() {
     balance: 0,
   };
 
-  // Actualizar cards (3 cards only)
-  actualizarCard('card-ingresos', balance.total_ingresos);
-  actualizarCard('card-total-gastos', balance.total_gastos);
-  actualizarCardBalance('card-balance', balance.balance);
+  const totalIngresos = Number(balance.total_ingresos) || 0;
+  const totalGastos = Number(balance.total_gastos) || 0;
+  const totalBalance = Number(balance.balance) || 0;
+
+  // Header dinámico del dashboard
+  const titleEl = document.getElementById('dash-header-title');
+  const subEl = document.getElementById('dash-header-sub');
+  if (titleEl) titleEl.textContent = `${nombreMes(mes)} ${anio}`;
+  if (subEl) {
+    const tasa = totalIngresos > 0 ? (totalBalance / totalIngresos) * 100 : null;
+    subEl.textContent = tasa != null
+      ? `Tasa de ahorro del mes: ${tasa.toFixed(1)}%`
+      : 'Sin ingresos registrados este mes';
+  }
+
+  // KPIs con sparklines + deltas vs mes anterior.
+  // La serie mensual (12 meses) alimenta sparklines y comparativa.
+  // IMPORTANTE: los deltas deben comparar el período SELECCIONADO vs su mes
+  // anterior, no el último de la serie vs el penúltimo. La serie está ordenada
+  // cronológicamente, así que buscamos el índice del período actual y usamos
+  // el elemento inmediatamente anterior como referencia.
+  const serie = (window.DatosGraficos) ? window.DatosGraficos.obtenerSerieMensual(12) : [];
+  const idxActual = serie.findIndex(s => s.anio === anio && s.mes === mes);
+  const actualSerie = idxActual >= 0 ? serie[idxActual] : null;
+  const anteriorSerie = idxActual > 0 ? serie[idxActual - 1] : null;
+
+  // Sparklines: últimos 7 puntos de la serie (o lo que haya).
+  const sparkData = (key) => serie.slice(-7).map(s => Number(s[key]) || 0);
+
+  actualizarKPI('kpi-ingresos', totalIngresos, sparkData('ingresos'), CHART_PALETTE.green, 'ingresos', actualSerie, anteriorSerie);
+  actualizarKPI('kpi-gastos', totalGastos, sparkData('gastos'), CHART_PALETTE.red, 'gastos', actualSerie, anteriorSerie);
+  actualizarKPI('kpi-balance', totalBalance, sparkData('balance'), CHART_PALETTE.blue, 'balance', actualSerie, anteriorSerie);
 
   // Update sidebar balance card with the period's balance
   if (typeof actualizarSidebarBalance === 'function') {
     actualizarSidebarBalance({
-      totalIngresos: Number(balance.total_ingresos) || 0,
-      totalGastos: Number(balance.total_gastos) || 0,
+      totalIngresos,
+      totalGastos,
       etiquetaPeriodo: `Balance · ${nombreMes(mes)} ${anio}`,
     });
   }
 
   // Guardar en cache y renderizar respetando los filtros activos.
-  // Importante: renderizar via aplicarFiltros*() (no directo) para que un
-  // filtro activo sobreviva a recargas por toggle pagado / editar / eliminar.
   gastosMesCache = gastos;
   ingresosMesCache = ingresos;
   poblarFiltrosGastos(gastos);
@@ -297,24 +351,77 @@ async function cargarDashboard() {
   aplicarFiltrosGastos();
   aplicarFiltrosIngresos();
 
-  // Renderizar graficos
-  renderizarGraficos(gastos);
+  // Renderizar gráficos del dashboard (SVG builders)
+  renderizarGraficos({ gastos, ingresos: totalIngresos, balance: totalBalance });
 }
 
-function actualizarCard(id, valor) {
+// Pinta un KPI: value, delta vs mes anterior, sparkline.
+// `tipo`: 'ingresos' | 'gastos' | 'balance' — determina la semántica del delta
+// (para gastos, bajar = verde; para ingresos/balance, subir = verde).
+function actualizarKPI(id, valor, serie, color, tipo, actual, anterior) {
   const el = document.getElementById(id);
-  if (el) {
-    el.querySelector('.card-value').textContent = formatearMoneda(valor);
+  if (!el) return;
+  const valueEl = el.querySelector('.kpi-value');
+  if (valueEl) valueEl.textContent = formatearMoneda(valor);
+
+  const deltaEl = el.querySelector('.kpi-delta');
+  if (deltaEl) {
+    let html = '';
+    if (actual && anterior && anterior[tipo] != null) {
+      const cur = Number(actual[tipo]) || 0;
+      const prev = Number(anterior[tipo]) || 0;
+      if (prev > 0) {
+        const pct = ((cur - prev) / prev) * 100;
+        const signo = pct >= 0 ? '+' : '';
+        // CSS: .up = verde (positivo), .down = rojo (negativo).
+        // Para gastos, bajar (pct < 0) es positivo → verde (up).
+        // Para ingresos/balance, subir (pct > 0) es positivo → verde (up).
+        let dirClass = '';
+        let arrow = '';
+        const esPositivo = tipo === 'gastos' ? pct <= 0 : pct >= 0;
+        dirClass = esPositivo ? 'up' : 'down';
+        const flechaAbajo = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>';
+        const flechaArriba = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg>';
+        arrow = pct >= 0 ? flechaArriba : flechaAbajo;
+        html = `<span class="${dirClass}">${arrow} ${signo}${pct.toFixed(1)}% <span class="muted">vs mes anterior</span></span>`;
+      } else if (cur > 0) {
+        html = `<span class="up"><span class="muted">Nuevo este mes</span></span>`;
+      }
+    } else {
+      html = `<span class="muted">Sin mes anterior</span>`;
+    }
+    deltaEl.innerHTML = html;
+  }
+
+  // Sparkline
+  const sparkEl = el.querySelector('.kpi-spark-full');
+  if (sparkEl && window.PChart && Array.isArray(serie) && serie.length >= 2) {
+    sparkEl.innerHTML = window.PChart.spark(serie, color);
+  } else if (sparkEl) {
+    sparkEl.innerHTML = '';
   }
 }
 
-function actualizarCardBalance(id, valor) {
-  const el = document.getElementById(id);
-  if (el) {
-    el.querySelector('.card-value').textContent = formatearMoneda(valor);
-    el.classList.remove('positivo', 'negativo');
-    el.classList.add(valor >= 0 ? 'positivo' : 'negativo');
+// ==================== MOVIMIENTOS ====================
+// La página de movimientos reutiliza los mismos caches y filtros que el dashboard.
+// Solo necesita repintar las tablas (los datos ya están cargados en cargarDashboard).
+async function cargarMovimientos() {
+  if (!periodoActual) return;
+  // Si no hay cache (p. ej. entrada directa a movimientos sin pasar por dashboard),
+  // cargar los datos del mes.
+  if (!gastosMesCache.length && !ingresosMesCache.length) {
+    const { anio, mes } = periodoActual;
+    const [gastos, ingresos] = await Promise.all([
+      obtenerGastosMes(anio, mes),
+      obtenerIngresosMes(anio, mes),
+    ]);
+    gastosMesCache = gastos;
+    ingresosMesCache = ingresos;
+    poblarFiltrosGastos(gastos);
+    poblarFiltrosIngresos(ingresos);
   }
+  aplicarFiltrosGastos();
+  aplicarFiltrosIngresos();
 }
 
 // ==================== NUEVO MES ====================

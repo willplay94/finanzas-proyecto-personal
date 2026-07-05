@@ -4,10 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Analytics - Finanzas Personales</title>
+  <title>Analytics — Finanzas Personales</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/analytics.css">
+  <link rel="stylesheet" href="../css/charts.css">
   <script>
     // Aplica el tema persistido al <html> antes del primer pintado (evita parpadeo al navegar).
     (function () {
@@ -26,22 +28,276 @@
 
     <header class="top-bar">
       <div class="top-bar-left">
+        <button class="btn-hamburger" id="btn-hamburger" aria-label="Abrir menú">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
         <span class="user-email" id="user-email">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <span id="user-email-text"></span>
         </span>
       </div>
       <div class="top-bar-right">
-        <button class="btn btn-outline" id="btn-cerrar-sesion">Cerrar Sesion</button>
+        <button class="btn btn-outline" id="btn-cerrar-sesion">Cerrar Sesión</button>
       </div>
     </header>
 
     <aside class="sidebar" id="sidebar"></aside>
 
     <div class="content-area">
+
+      <div class="content-toolbar">
+        <h2 class="periodo-titulo" style="margin:0;">Analytics</h2>
+        <div class="toolbar-tabs">
+          <button class="toolbar-tab active" data-tab="tendencias">Tendencias</button>
+          <button class="toolbar-tab" data-tab="gastos">Gastos</button>
+        </div>
+      </div>
+
       <main class="page-content active">
-        <h2 class="periodo-titulo">Analytics</h2>
-        <p class="empty-msg">Proximamente...</p>
+
+        <!-- Sin datos -->
+        <div id="analytics-vacio" class="welcome-screen" style="display:none;">
+          <div class="welcome-content">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <h2>Aún no hay datos para analizar</h2>
+            <p>Crea tu primer mes y registra gastos e ingresos. Analytics se llena solo con tu historia.</p>
+          </div>
+        </div>
+
+        <div id="analytics-contenido">
+
+          <!-- ==================== TAB: TENDENCIAS ==================== -->
+          <section class="analytics-tab active" id="tab-tendencias">
+
+            <div class="cards-grid cards-4">
+              <div class="kpi" id="kpi-proyeccion">
+                <div class="kpi-top">
+                  <span class="kpi-label">Balance proyectado</span>
+                  <span class="kpi-ic blue">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 6-6"/></svg>
+                  </span>
+                </div>
+                <div class="kpi-value sm" id="kpi-proyeccion-val">—</div>
+                <div class="kpi-delta" id="kpi-proyeccion-delta"></div>
+              </div>
+              <div class="kpi" id="kpi-ahorro">
+                <div class="kpi-top">
+                  <span class="kpi-label">Tasa de ahorro prom.</span>
+                  <span class="kpi-ic green">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                  </span>
+                </div>
+                <div class="kpi-value sm" id="kpi-ahorro-val">—</div>
+                <div class="kpi-delta" id="kpi-ahorro-delta"></div>
+              </div>
+              <div class="kpi" id="kpi-prom-gasto">
+                <div class="kpi-top">
+                  <span class="kpi-label">Gasto prom. mensual</span>
+                  <span class="kpi-ic red">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+                  </span>
+                </div>
+                <div class="kpi-value sm" id="kpi-prom-gasto-val">—</div>
+                <div class="kpi-delta" id="kpi-prom-gasto-delta"></div>
+              </div>
+              <div class="kpi" id="kpi-categoria">
+                <div class="kpi-top">
+                  <span class="kpi-label">Categoría líder (12m)</span>
+                  <span class="kpi-ic purple">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M8.5 13l-1.5 9 5-3 5 3-1.5-9"/></svg>
+                  </span>
+                </div>
+                <div class="kpi-value sm" id="kpi-categoria-val">—</div>
+                <div class="kpi-delta" id="kpi-categoria-delta"></div>
+              </div>
+            </div>
+
+            <div class="grid-charts gc-hero">
+              <div class="chart-card">
+                <div class="cc-head">
+                  <div>
+                    <h4>Evolución mensual</h4>
+                    <div class="cc-sub">Ingresos, gastos y balance · último mes destacado</div>
+                  </div>
+                </div>
+                <div id="chart-evolucion"></div>
+                <div class="cc-legend" id="legend-evolucion"></div>
+              </div>
+              <div class="chart-card">
+                <div class="cc-head">
+                  <div>
+                    <h4>Tasa de ahorro prom.</h4>
+                    <div class="cc-sub">Balance ÷ ingresos · promedio 12m</div>
+                  </div>
+                </div>
+                <div class="ch-compact gauge" id="chart-gauge-ahorro"></div>
+              </div>
+            </div>
+
+            <div class="grid-charts gc-2">
+              <div class="chart-card">
+                <div class="cc-head">
+                  <div>
+                    <h4>Ranking de categorías</h4>
+                    <div class="cc-sub">Total 12m · mes actual destacado</div>
+                  </div>
+                </div>
+                <div id="chart-ranking"></div>
+              </div>
+              <div class="chart-card">
+                <div class="cc-head">
+                  <div>
+                    <h4>Perfil de gasto</h4>
+                    <div class="cc-sub" id="cc-sub-radar">Top 6 categorías (12m)</div>
+                  </div>
+                </div>
+                <div id="chart-radar"></div>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-head">
+                <h3 class="ss-title" id="comparativa-titulo">Comparativa por categoría</h3>
+                <span class="ss-sub">Mes actual vs anterior</span>
+              </div>
+              <div class="ss">
+                <table class="tbl">
+                  <thead>
+                    <tr><th>Categoría</th><th>Mes actual</th><th>Anterior</th><th>Variación</th></tr>
+                  </thead>
+                  <tbody id="comparativa-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-head">
+                <h3 class="ss-title">Histórico mensual</h3>
+                <span class="ss-sub">Últimos 12 meses · el más reciente primero</span>
+              </div>
+              <div class="ss">
+                <table class="tbl">
+                  <thead>
+                    <tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Balance</th><th>% Ahorro</th></tr>
+                  </thead>
+                  <tbody id="historico-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+          </section>
+
+          <!-- ==================== TAB: GASTOS ==================== -->
+          <section class="analytics-tab" id="tab-gastos">
+
+            <div class="grid-charts">
+              <div class="chart-card">
+                <div class="cc-head">
+                  <div>
+                    <h4>Gastos por categoría, mes a mes</h4>
+                    <div class="cc-sub">Últimos 6 meses · top 6 categorías</div>
+                  </div>
+                </div>
+                <div id="chart-categorias-mes"></div>
+                <div class="cc-legend" id="legend-categorias-mes"></div>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-head">
+                <h3 class="ss-title">Top 10 gastos</h3>
+                <span class="ss-sub">Los golpes grandes del año (12m)</span>
+              </div>
+              <div class="ss">
+                <table class="tbl">
+                  <thead>
+                    <tr><th>#</th><th>Gasto</th><th>Categoría</th><th>Mes</th><th class="num">Monto</th></tr>
+                  </thead>
+                  <tbody id="top-gastos-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-head">
+                <h3 class="ss-title">Top categorías</h3>
+                <span class="ss-sub">Total 12m · promedio mensual · variación vs mes anterior</span>
+              </div>
+              <div class="ss">
+                <table class="tbl">
+                  <thead>
+                    <tr><th>Categoría</th><th class="num">Total 12m</th><th class="num">Promedio/mes</th><th class="num">Mes actual</th><th>Variación</th></tr>
+                  </thead>
+                  <tbody id="top-categorias-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="grid-charts gc-2">
+              <div class="section">
+                <div class="section-head">
+                  <h3 class="ss-title">Gastos recurrentes</h3>
+                  <span class="ss-sub">Mismo nombre en 3+ meses</span>
+                </div>
+                <div class="ss">
+                  <table class="tbl">
+                    <thead>
+                      <tr><th>Gasto</th><th>Frecuencia</th><th class="num">Promedio</th><th>Tendencia</th><th class="num">Total 12m</th></tr>
+                    </thead>
+                    <tbody id="recurrentes-body"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="section">
+                <div class="section-head">
+                  <h3 class="ss-title">Gastos hormiga</h3>
+                  <span class="ss-sub">Pequeños pero frecuentes</span>
+                </div>
+                <div class="ss">
+                  <table class="tbl">
+                    <thead>
+                      <tr><th>Gasto</th><th>Frecuencia</th><th class="num">Promedio</th><th class="num">Total 12m</th></tr>
+                    </thead>
+                    <tbody id="hormiga-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-head">
+                <h3 class="ss-title">Gastos inusuales del mes</h3>
+                <span class="ss-sub">Monto mayor a 1.5× el promedio histórico de su categoría</span>
+              </div>
+              <div class="ss">
+                <table class="tbl">
+                  <thead>
+                    <tr><th>Gasto</th><th>Categoría</th><th class="num">Monto</th><th class="num">Promedio categoría</th><th>Desvío</th></tr>
+                  </thead>
+                  <tbody id="inusuales-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-head">
+                <h3 class="ss-title">Compromiso futuro de cuotas</h3>
+                <span class="ss-sub" id="cuotas-futuras-resumen"></span>
+              </div>
+              <div class="ss">
+                <table class="tbl">
+                  <thead>
+                    <tr><th>Mes</th><th class="num">Cuotas activas</th><th class="num">Comprometido</th></tr>
+                  </thead>
+                  <tbody id="cuotas-futuras-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+          </section>
+
+        </div>
+
       </main>
     </div>
 
@@ -53,7 +309,11 @@
   <script src="../js/config.js"></script>
   <script src="../js/supabase.js"></script>
   <script src="../js/utils.js"></script>
+  <script src="../js/charts-builders.js"></script>
+  <script src="../js/chart-tooltip.js"></script>
+  <script src="../js/datos-graficos.js"></script>
   <script src="../js/sidebar.js"></script>
+  <script src="../js/analytics.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const { data: { session } } = await db.auth.getSession();
@@ -62,6 +322,7 @@
       document.getElementById('user-email-text').textContent = session.user.email;
       document.getElementById('sidebar').innerHTML = getSidebarHTML();
       await inicializarSidebar();
+      await inicializarAnalytics();
     });
   </script>
 </body>

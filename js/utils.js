@@ -38,6 +38,20 @@ function formatearMoneda(valor) {
   }).format(valor || 0);
 }
 
+// Versión corta de formatearMoneda para ejes/etiquetas de gráficos donde el
+// espacio es limitado. Compacta miles (k), millones (M) y miles de millones (B),
+// sin romper la convención COP (sin decimales, separador de miles con punto).
+// Para valores < 1.000 delega en formatearMoneda (formato completo).
+function formatearMonedaCorta(valor) {
+  const n = Math.round(Number(valor) || 0);
+  const signo = n < 0 ? '-' : '';
+  const abs = Math.abs(n);
+  if (abs >= 1e9) return signo + '$' + (abs / 1e9).toFixed(1).replace('.', ',') + 'B';
+  if (abs >= 1e6) return signo + '$' + (abs / 1e6).toFixed(abs % 1e6 === 0 ? 0 : 1).replace('.', ',') + 'M';
+  if (abs >= 1e3) return signo + '$' + Math.round(abs / 1e3) + 'k';
+  return formatearMoneda(n);
+}
+
 function formatearFecha(fecha) {
   if (!fecha) return '—';
   return new Intl.DateTimeFormat('es-CO', {

@@ -4,3 +4,21 @@
 .DS_Store
 .claude/
 .mcp.json
+
+# Tooling local de agentes IA (no código del proyecto)
+.agents/
+.opencode/
+
+# Servidor local de testing
+server.py
+
+# Prototipo de referencia (ya migrado a charts-builders.js / charts.css)
+Finanzas Personales Design System/
+
+# Temporales de testing y herramientas
+.playwright-mcp/
+supabase/.temp/
+skills-lock.json
+
+# Backups comprimidos
+*.tar.gz

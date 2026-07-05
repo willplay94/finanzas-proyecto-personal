@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/charts.css">
   <script>
     // Aplica el tema persistido al <html> antes del primer pintado (evita parpadeo al navegar).
     (function () {
@@ -50,7 +51,8 @@
       <div class="content-toolbar" id="content-toolbar">
         <select id="periodo-selector" class="periodo-selector"></select>
         <div class="toolbar-tabs">
-          <button class="toolbar-tab active" data-page="dashboard">General</button>
+          <button class="toolbar-tab active" data-page="dashboard">Dashboard</button>
+          <button class="toolbar-tab" data-page="movimientos">Movimientos</button>
           <button class="toolbar-tab" data-page="tarjetas">Tarjetas</button>
         </div>
         <div class="toolbar-search">
@@ -72,64 +74,118 @@
           </div>
         </div>
 
-        <!-- Cards de resumen -->
-        <div class="cards-grid">
-          <div class="summary-card" id="card-ingresos">
-            <div class="card-icon card-icon-green">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-            </div>
-            <div class="card-text">
-              <div class="card-label">TOTAL INGRESOS</div>
-              <div class="card-value">$0</div>
-            </div>
+        <!-- Header dinámico del dashboard -->
+        <div class="dash-header" id="dash-header" style="display:none;">
+          <div>
+            <h1 id="dash-header-title">Dashboard</h1>
+            <div class="dash-sub" id="dash-header-sub"></div>
           </div>
-          <div class="summary-card" id="card-total-gastos">
-            <div class="card-icon card-icon-red">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+          <button class="dash-action-btn" id="btn-ver-movimientos">Ver movimientos</button>
+        </div>
+
+        <!-- KPIs (3 cards con sparklines + deltas) -->
+        <div class="cards-grid cards-3" id="dash-kpis" style="display:none;">
+          <div class="kpi" id="kpi-ingresos">
+            <div class="kpi-top">
+              <span class="kpi-label">Total Ingresos</span>
+              <span class="kpi-ic green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+              </span>
             </div>
-            <div class="card-text">
-              <div class="card-label">TOTAL GASTOS</div>
-              <div class="card-value">$0</div>
-            </div>
+            <div class="kpi-value">$0</div>
+            <div class="kpi-delta"></div>
+            <div class="kpi-spark-full"></div>
           </div>
-          <div class="summary-card positivo" id="card-balance">
-            <div class="card-icon card-icon-blue">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <div class="kpi" id="kpi-gastos">
+            <div class="kpi-top">
+              <span class="kpi-label">Total Gastos</span>
+              <span class="kpi-ic red">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+              </span>
             </div>
-            <div class="card-text">
-              <div class="card-label">BALANCE</div>
-              <div class="card-value">$0</div>
+            <div class="kpi-value">$0</div>
+            <div class="kpi-delta"></div>
+            <div class="kpi-spark-full"></div>
+          </div>
+          <div class="kpi" id="kpi-balance">
+            <div class="kpi-top">
+              <span class="kpi-label">Balance</span>
+              <span class="kpi-ic blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              </span>
             </div>
+            <div class="kpi-value">$0</div>
+            <div class="kpi-delta"></div>
+            <div class="kpi-spark-full"></div>
           </div>
         </div>
 
-        <!-- Graficos -->
-        <div class="charts-grid">
+        <!-- Gráficos hero: evolución del balance + gauge de ahorro -->
+        <div class="grid-charts gc-hero" id="dash-charts-hero" style="display:none;">
           <div class="chart-card">
-            <h3>Gastos por Categoria</h3>
-            <div class="chart-container">
-              <canvas id="chart-categorias"></canvas>
+            <div class="cc-head">
+              <div>
+                <h4>Evolución del balance</h4>
+                <div class="cc-sub">12 meses · punto destacado</div>
+              </div>
             </div>
+            <div id="chart-evolucion-balance"></div>
+            <div class="cc-legend"></div>
           </div>
           <div class="chart-card">
-            <h3>Tarjeta vs Efectivo</h3>
-            <div class="chart-container">
-              <canvas id="chart-tarjeta-efectivo"></canvas>
+            <div class="cc-head">
+              <div>
+                <h4>Tasa de ahorro</h4>
+                <div class="cc-sub">Balance ÷ ingresos</div>
+              </div>
             </div>
-          </div>
-          <div class="chart-card">
-            <h3>Fijo vs Variable</h3>
-            <div class="chart-container">
-              <canvas id="chart-fijo-variable"></canvas>
-            </div>
+            <div id="chart-gauge-ahorro"></div>
           </div>
         </div>
+
+        <!-- Gráficos secundarios: radar + barcode + donut -->
+        <div class="grid-charts gc-3" id="dash-charts-secondary" style="display:none;">
+          <div class="chart-card">
+            <div class="cc-head">
+              <div>
+                <h4>Perfil por categoría</h4>
+                <div class="cc-sub" id="cc-sub-radar"></div>
+              </div>
+            </div>
+            <div id="chart-radar-categorias"></div>
+          </div>
+          <div class="chart-card">
+            <div class="cc-head">
+              <div>
+                <h4>Tarjeta vs Efectivo</h4>
+                <div class="cc-sub">Distribución del mes</div>
+              </div>
+            </div>
+            <div id="chart-barcode-tarjeta"></div>
+            <div class="cc-legend"></div>
+          </div>
+          <div class="chart-card">
+            <div class="cc-head">
+              <div>
+                <h4>Fijo vs Variable</h4>
+                <div class="cc-sub">Composición del gasto</div>
+              </div>
+            </div>
+            <div id="chart-donut-fijo-variable"></div>
+            <div class="cc-legend"></div>
+          </div>
+        </div>
+
+      </main>
+
+      <!-- ==================== PAGINA: MOVIMIENTOS ==================== -->
+      <main class="page-content" id="page-movimientos">
 
         <!-- Seccion: Ingresos -->
         <div class="section section-ingresos">
           <div class="section-header">
             <h3 class="section-title">Ingresos del Mes</h3>
-            <button class="btn btn-primary" id="btn-nuevo-ingreso">+ Nuevo Ingreso</button>
+            <button class="btn btn-primary" id="btn-nuevo-ingreso-mov">+ Nuevo Ingreso</button>
           </div>
           <div class="filtros-bar" id="filtros-ingresos">
             <select id="filtro-ingreso-categoria">
@@ -156,7 +212,7 @@
             <h3 class="section-title">Gastos del Mes</h3>
             <div style="display:flex;align-items:center;gap:12px;">
               <span class="corte-info" id="corte-info"></span>
-              <button class="btn btn-primary" id="btn-nuevo-gasto">+ Nuevo Gasto</button>
+              <button class="btn btn-primary" id="btn-nuevo-gasto-mov">+ Nuevo Gasto</button>
             </div>
           </div>
           <div class="filtros-bar" id="filtros-gastos">
@@ -469,6 +525,9 @@
   <script src="js/periodos.js"></script>
   <script src="js/gastos.js"></script>
   <script src="js/ingresos.js"></script>
+  <script src="js/datos-graficos.js"></script>
+  <script src="js/charts-builders.js"></script>
+  <script src="js/chart-tooltip.js"></script>
   <script src="js/graficos.js"></script>
   <script src="js/tarjetas-page.js"></script>
   <script src="js/dashboard.js"></script>

@@ -136,7 +136,7 @@ function getSidebarHTML() {
     { id: 'index.html',          href: basePath + 'index.html',                 label: 'Dashboard',                icon: _iconGrid(),     enabled: true },
     { id: 'asistente.html',      href: pagesPath + 'asistente.html',            label: 'Asistente IA',             icon: _iconChat(),     enabled: true },
     { id: 'uso-ia.html',         href: pagesPath + 'uso-ia.html',               label: 'Uso de IA',                icon: _iconActivity(), enabled: true },
-    { id: 'analytics.html',      href: pagesPath + 'analytics.html',            label: 'Analytics',                icon: _iconBarChart(), enabled: false },
+    { id: 'analytics.html',      href: pagesPath + 'analytics.html',            label: 'Analytics',                icon: _iconBarChart(), enabled: true },
     { id: 'gastos-fijos.html',   href: pagesPath + 'gastos-fijos.html',         label: 'Elementos fijos',          icon: _iconRepeat(),   enabled: true },
     { id: 'control-deuda.html',  href: pagesPath + 'control-deuda.html',        label: 'Suscripciones y deuda',    icon: _iconCard(),     enabled: true },
     { id: 'gastos-anuales.html', href: pagesPath + 'gastos-anuales.html',       label: 'Gastos anuales',           icon: _iconCalendar(), enabled: true },
