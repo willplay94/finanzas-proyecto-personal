@@ -57,6 +57,7 @@ async function crearIngreso(datos) {
   }
 
   mostrarToast('Ingreso creado');
+  if (window.DatosGraficos) window.DatosGraficos.invalidarCacheHistoricos();
   return data?.[0] || null;
 }
 
@@ -88,6 +89,7 @@ async function actualizarIngreso(id, datos) {
   }
 
   mostrarToast('Ingreso actualizado');
+  if (window.DatosGraficos) window.DatosGraficos.invalidarCacheHistoricos();
   return true;
 }
 
@@ -99,6 +101,7 @@ async function eliminarIngreso(id) {
     return false;
   }
   mostrarToast('Ingreso eliminado');
+  if (window.DatosGraficos) window.DatosGraficos.invalidarCacheHistoricos();
   return true;
 }
 
@@ -111,6 +114,7 @@ async function toggleRecibidoIngreso(id, estado) {
     console.error('Error:', error);
     return false;
   }
+  if (window.DatosGraficos) window.DatosGraficos.invalidarCacheHistoricos();
   return true;
 }
 

@@ -1,0 +1,565 @@
+/* ============================================================
+   charts.css — estilos del dashboard rediseñado
+   Adaptado del prototipo "Finanzas Personales Design System".
+   Usa variables CSS del proyecto (css/styles.css) — NO hardcodea colores,
+   así funciona en dark y light mode.
+   ============================================================ */
+
+/* ==================== KPI CARDS ==================== */
+/* Grid de 3 columnas para los KPIs del dashboard.
+   Reutiliza .cards-grid de styles.css para el gap/margin base. */
+.cards-grid.cards-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.kpi {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px 16px 14px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+.kpi-label {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.kpi-ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.kpi-ic svg { width: 15px; height: 15px; }
+.kpi-ic.green  { background: var(--green-bg);  color: var(--green); }
+.kpi-ic.red    { background: var(--red-bg);    color: var(--red); }
+.kpi-ic.blue   { background: var(--accent-soft); color: var(--accent); }
+.kpi-ic.purple { background: rgba(167, 139, 250, 0.14); color: var(--purple); }
+.kpi-ic.orange { background: var(--orange-bg); color: var(--orange); }
+.kpi-ic.teal   { background: var(--teal-bg);   color: var(--teal); }
+
+.kpi-value {
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-value.sm { font-size: 20px; }
+.kpi-delta {
+  font-size: 11.5px;
+  margin-top: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+.kpi-delta.up   { color: var(--green); }
+.kpi-delta.down { color: var(--red); }
+.kpi-delta .muted { color: var(--text-muted); font-weight: 400; }
+.kpi-spark-full { margin-top: 10px; }
+
+/* ==================== CHART CARDS ==================== */
+.chart-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+}
+.chart-card .cc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  gap: 10px;
+}
+.chart-card h4 {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.chart-card .cc-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.chart-card .cc-val {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.cc-legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.cc-legend span {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cc-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+/* ==================== GRIDS ==================== */
+.grid-charts {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.grid-charts > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.gc-hero { grid-template-columns: 1.55fr 1fr; }
+.gc-2    { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gc-3    { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* ==================== SVG WRAP ==================== */
+.svg-wrap { width: 100%; display: block; }
+.svg-wrap svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+/* gauges y donuts: tamaño contenido y centrado, sin estirarse a todo el ancho */
+.ch-compact { margin: auto; width: 100%; }
+.ch-compact.gauge { max-width: 220px; }
+.ch-compact.donut { max-width: 190px; padding: 6px 0; }
+
+/* ==================== DASH HEADER ==================== */
+.dash-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.dash-header h1 {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.dash-header .dash-sub {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+.dash-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--accent);
+  color: #fff;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.3);
+  transition: background 0.15s;
+}
+.dash-action-btn:hover { background: var(--accent-hover); }
+body.light-mode .dash-action-btn { box-shadow: 0 2px 6px rgba(59, 130, 246, 0.25); }
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 900px) {
+  .gc-hero,
+  .gc-2,
+  .gc-3 { grid-template-columns: 1fr; }
+  .cards-grid.cards-3 { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .gc-hero,
+  .gc-2,
+  .gc-3 { grid-template-columns: 1fr; }
+  .cards-grid.cards-3 { grid-template-columns: 1fr; }
+  .dash-header { flex-direction: column; align-items: stretch; }
+  .dash-action-btn { width: 100%; justify-content: center; }
+}
+
+/* ==================== MOTION PREFERENCES ==================== */
+@media (prefers-reduced-motion: reduce) {
+  .kpi,
+  .chart-card,
+  .dash-action-btn,
+  .svg-wrap svg,
+  .svg-wrap svg rect,
+  .svg-wrap svg path,
+  .svg-wrap svg circle {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ==================== CHART INTERACTIVITY (hover + animaciones) ==================== */
+.svg-wrap svg rect,
+.svg-wrap svg path,
+.svg-wrap svg circle {
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+.svg-wrap svg rect:not(.ch-bg):hover,
+.svg-wrap svg path:not(.ch-bg):hover,
+.svg-wrap svg circle:not(.ch-bg):hover {
+  opacity: 0.85;
+  filter: brightness(1.15);
+}
+/* Los fondos (tracks, grid, glow) no capturan eventos del mouse */
+.svg-wrap svg .ch-bg {
+  pointer-events: none;
+}
+
+/* Animaciones de entrada */
+@keyframes ch-bar-grow {
+  from { transform: scaleY(0); opacity: 0; }
+  to   { transform: scaleY(1); opacity: 1; }
+}
+@keyframes ch-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes ch-draw-in {
+  from { stroke-dashoffset: 1000; }
+  to   { stroke-dashoffset: 0; }
+}
+.svg-wrap svg rect.ch-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: ch-bar-grow 0.5s ease-out backwards;
+}
+.svg-wrap svg path.ch-line {
+  stroke-dasharray: 1000;
+  animation: ch-draw-in 0.8s ease-out backwards;
+}
+.svg-wrap svg path.ch-arc,
+.svg-wrap svg circle.ch-dot {
+  animation: ch-fade-in 0.6s ease-out backwards;
+}
+/* Stagger: retraso incremental para barras/apilados */
+.svg-wrap svg rect.ch-bar:nth-child(1) { animation-delay: 0.05s; }
+.svg-wrap svg rect.ch-bar:nth-child(2) { animation-delay: 0.1s; }
+.svg-wrap svg rect.ch-bar:nth-child(3) { animation-delay: 0.15s; }
+.svg-wrap svg rect.ch-bar:nth-child(4) { animation-delay: 0.2s; }
+.svg-wrap svg rect.ch-bar:nth-child(5) { animation-delay: 0.25s; }
+.svg-wrap svg rect.ch-bar:nth-child(6) { animation-delay: 0.3s; }
+
+/* Tooltip dinámico flotante */
+#chart-tooltip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--text-primary);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  max-width: 400px;
+  white-space: normal;
+  word-break: break-word;
+  font-family: 'Inter', sans-serif;
+  line-height: 1.4;
+}
+#chart-tooltip.visible { opacity: 1; }
+#chart-tooltip strong { color: var(--accent-ice); font-weight: 700; }
+#chart-tooltip .tt-val { font-family: ui-monospace, monospace; font-weight: 600; }
+
+/* ============================================================
+   Clases del prototipo — tablas, secciones, tarjetas IA
+   ============================================================ */
+
+/* Grid de 4 KPIs */
+.cards-grid.cards-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* Sección contenedora de tablas */
+.section {
+  margin-bottom: 22px;
+  min-width: 0;
+  overflow: hidden;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  padding: 0 4px;
+}
+.ss-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: var(--text-primary);
+}
+.ss-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ss {
+  overflow-x: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Tabla del prototipo */
+.tbl {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  min-width: 0;
+}
+.tbl th,
+.tbl td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tbl thead th {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  position: sticky;
+  top: 0;
+  background: var(--bg-card);
+  z-index: 1;
+}
+.tbl tbody tr:last-child td { border-bottom: none; }
+.tbl tbody tr:hover td { background: var(--bg-raised); }
+.tbl th.num,
+.tbl td.num,
+.tbl th.r,
+.tbl td.r { text-align: left; font-variant-numeric: tabular-nums; }
+
+/* Nombre de fila con punto de color */
+.tname {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Celda con micro-barra + valor.
+   La barra es un relleno de fondo tenue (opacity baja) detrás del número,
+   de modo que NUNCA compite por espacio horizontal: el número queda encima
+   y siempre es legible, sin importar qué tan ancha sea la barra. */
+.tbar-cell {
+  position: relative;
+  width: 30%;
+  min-width: 120px;
+  max-width: 220px;
+  overflow: hidden;
+}
+.tbar-wrap {
+  position: relative;
+  display: block;
+  min-height: 20px;
+}
+.tbar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  height: auto;
+  border-radius: 4px;
+  min-width: 3px;
+  opacity: 0.2;
+  z-index: 0;
+  transition: width 0.2s ease;
+  pointer-events: none;
+}
+.mono {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.tbar-wrap .mono {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.mono.pos { color: var(--green); }
+.mono.neg { color: var(--red); }
+
+/* Deltas de variación */
+.delta {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.delta.up   { color: var(--green); }
+.delta.down { color: var(--red); }
+.delta.flat { color: var(--text-muted); font-weight: 600; }
+
+/* Chip mini (etiqueta inline) */
+.chip-mini {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: var(--bg-raised);
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+}
+
+/* ==================== TARJETAS IA (narrativa) ==================== */
+.ia-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.ia-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.ia-head-txt { flex: 1; min-width: 220px; }
+.ia-head-txt h3 {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 4px;
+}
+.ia-head-txt p {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.5;
+}
+.ia-head-txt a { color: var(--accent-ice); }
+
+.ia-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.ia-narr {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ia-narr.warn { border-color: var(--orange); }
+.ia-narr.alert { border-color: var(--red); }
+.nh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+.conf {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: right;
+  min-height: 14px;
+}
+.ia-contenido {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+.ia-contenido p { margin: 0 0 8px; }
+.ia-contenido p:last-child { margin-bottom: 0; }
+.ia-contenido ul, .ia-contenido ol { margin: 0 0 8px; padding-left: 20px; }
+.ia-contenido li { margin-bottom: 6px; }
+.ia-contenido strong { color: var(--accent-ice); }
+.ia-cargando {
+  color: var(--text-muted);
+  animation: ia-pulso 1.2s ease-in-out infinite;
+}
+@keyframes ia-pulso {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+.act {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .cards-grid.cards-4 { grid-template-columns: repeat(2, 1fr); }
+  .ia-cards { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .cards-grid.cards-4 { grid-template-columns: 1fr; }
+}

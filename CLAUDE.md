@@ -34,7 +34,9 @@ The Edge Function lives in `supabase/functions/ai-assistant/` and is deployed vi
 - **gastos-anuales.js** — Annual-expense planner page (`gastos-anuales.html`): CRUD for `gastos_anuales` and per-month distribution in `gastos_anuales_plan`. Auto-creates the system category "Gasto anual"
 - **control-deuda.js** — Debt + subscriptions control page (`control-deuda.html`): reads `config_gastos_fijos`, shows progress bars per active cuota and a list of subscriptions (any fixed expense whose category name matches `suscripciones`/`suscripción`). Renders aggregate totals (deuda pendiente, costo mensual de suscripciones)
 - **categorias-page.js** — Categories management page (`settings.html`): CRUD for `categorias_gasto` and `categorias_ingreso`. Tracks usage counts and protects "system categories" (`gasto anual`, `suscripciones`, …) from edit/delete because other features depend on the exact name
-- **asistente.js** — AI assistant page (`asistente.html`): chat UI, model selector, dynamic suggestion chips, NDJSON streaming consumer. See "AI Assistant" section below
+- **asistente.js** — AI assistant page (`asistente.html`): chat UI, model selector, dynamic suggestion chips, NDJSON streaming consumer, **tool-calling loop** (write skills with a human-in-the-loop confirmation card), skills panel, and **persistent chat history** (`chat_conversaciones`/`chat_mensajes`) with a history drawer. See "AI Assistant" section below
+- **asistente-skills.js** — `SKILLS` catalog of the assistant's write actions (`crear_gasto`, `crear_ingreso`, `crear_gasto_anual`, `marcar_pagado`, `marcar_recibido`), serialized to Ollama `tools` via `getToolSchemas()`. Reuses app business rules (`calcularPeriodo`, RPC `iniciar_nuevo_mes`, "Gasto anual" category). Read/consult skills were intentionally removed — queries are answered from the injected context
+- **uso-ia-page.js** — "Uso de IA" page (`uso-ia.html`): reads `ia_uso_tokens` and renders totals, a 5h/7d window proxy, per-model and per-month tables, and three Chart.js charts (tokens per month in vs out, tokens per model, interactions per model)
 - **dashboard.js** — App orchestrator. Initializes app, loads caches in parallel, wires event listeners, calls render functions
 
 ### Page Structure
@@ -44,7 +46,8 @@ The Edge Function lives in `supabase/functions/ai-assistant/` and is deployed vi
 - **`pages/gastos-fijos.html`** — Fixed items configuration (gastos fijos + ingresos fijos CRUD, plus pending annual-plan rows)
 - **`pages/gastos-anuales.html`** — Annual expenses with per-month distribution
 - **`pages/control-deuda.html`** — Debt and subscriptions control (cuotas progress + suscripciones list)
-- **`pages/asistente.html`** — Conversational AI assistant
+- **`pages/asistente.html`** — Conversational AI assistant (write skills / tool-calling + chat history)
+- **`pages/uso-ia.html`** — AI token-usage dashboard (per-model and per-month totals + Chart.js charts)
 - **`pages/settings.html`** — Categories management (gastos + ingresos)
 - **`pages/analytics.html`** — Analytics (placeholder)
 
@@ -62,7 +65,7 @@ All pages (except login) share: top bar (user email + logout + hamburger), sideb
 
 ### Authentication
 
-Login via Supabase Auth (`signInWithPassword`). `login.html` is the entry point — `login.js` checks for existing session and redirects to `index.html` if found. No registration page; users are created manually in Supabase Dashboard. Logout button in header calls `db.auth.signOut()`. The Edge Function authenticates the caller by forwarding the JWT to Supabase via `auth.getUser()`.
+Login via Supabase Auth (`signInWithPassword`). `login.html` is the entry point — `login.js` checks for existing session and redirects to `index.html` if found. No registration page; users are created manually in Supabase Dashboard. Logout button in header calls `db.auth.signOut()`. The Edge Function authenticates the caller by forwarding the JWT to Supabase via `auth.getUser()`. **Row Level Security is enabled** (see Database), so per-user data isolation is enforced by the database, not just the client.
 
 ### Auto-Duplication of Fixed Items
 
@@ -115,31 +118,34 @@ Two-tier architecture: a thin frontend in `js/asistente.js` and a Supabase Edge 
 - Verifies the JWT with `supabase.auth.getUser()`. Reads `OLLAMA_API_KEY` from env
 - Validates the requested model against the `VALID_MODELS` whitelist (defaults to `kimi-k2.6:cloud` if unknown)
 - Calls `buildFinancialContext(userId)`: queries the last 3 periods plus all related `gastos`, `ingresos`, `config_gastos_fijos`, `config_ingresos_fijos`, and active `tarjetas`. Returns a compact JSON with per-period totals, gastos por categoría, fijos vs variables, con tarjeta vs efectivo, pendientes, cuotas activas, y la lista de tarjetas
-- Sends to `POST https://ollama.com/api/chat` with `stream: true`, `temperature: 0.3`, the system prompt + serialized context as the `system` message, and the last 20 user/assistant turns
-- The upstream NDJSON stream is **piped straight to the client** as `application/x-ndjson` — no buffering, no transformation. The browser sees the model's tokens in real time
+- Forwards the client-provided `tools` (the `SKILLS` catalog) so the model can call write actions. Sends to `POST https://ollama.com/api/chat` with `stream: true`, `temperature: 0.3`, the system prompt + serialized context as the `system` message, and the last 30 user/assistant turns (enough to keep tool-call/tool-result pairs together)
+- The upstream NDJSON stream is passed to the client through a **pass-through `TransformStream` (`usageTap`)**: it forwards every byte unchanged (real-time streaming preserved) while reading the final chunk's `prompt_eval_count`/`eval_count` and logging counts + model to `ia_uso_tokens` via `EdgeRuntime.waitUntil` (no message content stored)
 
 ### Personality / system prompt
 Defined as the `SYSTEM_PROMPT` constant at the top of the Edge Function. To change tone or rules edit that string and redeploy. Current shape:
-- Role: "asesor financiero personal profesional, neutral y colaborador"
-- Language: Spanish (rioplatense)
+- Role: "asesor financiero personal profesional, servicial y amable"
+- Language: Spanish (neutral)
 - Numbers: must come **only** from the injected context — never invented; if the question can't be answered with the context the model must say so
-- Currency format: `$1.234,56`
-- Markdown: bold for key figures, dash lists for enumerations
+- Currency format: Colombian pesos (COP), `$1.234.567`
+- Skills: use the write tools for create/mark actions (asking for missing data first, never inventing); answer read questions directly from the context (no read tools)
+- Markdown: bold for key figures, dash lists for enumerations, tables for comparisons
 - Length: 4–8 sentences unless more detail is requested
 
 The personality is reinforced structurally by `temperature: 0.3` (low randomness) and by the fact that the user's real financial data is shoved into the same `system` message right after the prompt — the model is grounded on facts, not asked to recall them.
 
 ## Database (Supabase)
 
-**Tables:** `periodos`, `gastos`, `ingresos`, `categorias_gasto`, `categorias_ingreso`, `tarjetas`, `config_gastos_fijos`, `config_ingresos_fijos`, `gastos_anuales`, `gastos_anuales_plan`
+**Tables:** `periodos`, `gastos`, `ingresos`, `categorias_gasto`, `categorias_ingreso`, `tarjetas`, `config_gastos_fijos`, `config_ingresos_fijos`, `gastos_anuales`, `gastos_anuales_plan`, `chat_conversaciones`, `chat_mensajes`, `ia_uso_tokens` (13 total)
 
 **Notable columns:**
 - `config_gastos_fijos.prioridad` — `Alta` / `Media` / `Baja`, rendered as a colored badge
 - `gastos.gasto_anual_id` — FK to `gastos_anuales` for materialized annual-plan rows
+- `ia_uso_tokens` — per-call AI token log (`modelo`, `tokens_input`, `tokens_output`, `tokens_total` generated, `fuente`); written by the Edge Function, read by the "Uso de IA" page
+- `chat_conversaciones` / `chat_mensajes` — persistent assistant chat history (FK cascade), pruned to the 50 most recent conversations
 
 **Key RPC functions:** `iniciar_nuevo_mes()`, `balance_mensual()`, `gastos_por_categoria()`
 
-All queries filter by `CONFIG.USER_ID` (set dynamically from auth session). RLS is not yet enabled (pending). The Edge Function runs queries with the user's JWT, so once RLS is enabled it will work without code changes.
+**Row Level Security is ENABLED** on all 13 tables. Each row is scoped to its owner via a `FOR ALL TO authenticated` policy using `((select auth.uid()) = user_id)`; `gastos_anuales_plan` (which has no `user_id`) uses a join policy through `gastos_anuales`. The three RPC functions are `SECURITY DEFINER` and guard against cross-user calls (`IF auth.uid() IS NULL OR p_user_id <> auth.uid() THEN RAISE EXCEPTION`), with `SET search_path = public` and `EXECUTE` revoked from `anon`/`public` (granted to `authenticated`). The frontend still sets `CONFIG.USER_ID` from the session and its `.eq('user_id', …)` filters now act as a redundant second layer — data isolation is enforced by the database. The Edge Function runs as the user's JWT, so it respects RLS without code changes.
 
 Full schema and RPC definitions are in `PLANIFICACION.md`.
 
@@ -149,4 +155,4 @@ The project has a Supabase MCP server configured in `.mcp.json` for direct datab
 
 ## Development Roadmap
 
-Phases 1-3 (backend migration, frontend base, CRUD) are complete. Phase 6 auth is partially done (login implemented, RLS pending). Recently added: AI assistant + Ollama Edge Function, annual expenses, debt/subscriptions control, categories management. Remaining: Phase 4 (dashboard/charts polish), Phase 5 (Vercel deployment), Phase 6 (RLS). Details in `PLANIFICACION.md`.
+Phases 1-3 (backend migration, frontend base, CRUD) are complete. Phase 6 auth: login implemented and **RLS enabled on all tables**. Recently added: AI assistant + Ollama Edge Function with **write skills (tool-calling)** and persistent **chat history**, **AI token-usage tracking** ("Uso de IA" page), annual expenses, debt/subscriptions control, categories management. Remaining: Phase 4 (dashboard/charts polish), Phase 5 (Vercel deployment), AI analytics/predictions on the Analytics page, and a self-service registration flow ("Ingresar nuevo usuario"). Details in `PLANIFICACION.md`.

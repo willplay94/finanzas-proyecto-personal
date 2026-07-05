@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/uso-ia.css">
+  <link rel="stylesheet" href="../css/charts.css">
   <script>
     // Aplica el tema persistido al <html> antes del primer pintado (evita parpadeo al navegar).
     (function () {
@@ -45,80 +46,127 @@
     <div class="content-area">
       <main class="page-content active">
 
-        <h2 class="periodo-titulo">Uso de IA</h2>
-        <p class="page-description">Consumo de tokens del asistente: cuántos entran y salen, con qué modelo y cuántas interacciones. Cifras medidas con los conteos del propio Ollama.</p>
-
-        <!-- Resumen total -->
-        <div class="summary-grid">
-          <div class="summary-card">
-            <span class="summary-card-label">Tokens totales</span>
-            <span class="summary-card-value" id="uso-tokens-total">—</span>
-            <span class="summary-card-sub">Entrada + salida (histórico)</span>
-          </div>
-          <div class="summary-card">
-            <span class="summary-card-label">Tokens de entrada</span>
-            <span class="summary-card-value" id="uso-tokens-in">—</span>
-            <span class="summary-card-sub">Prompt enviado al modelo</span>
-          </div>
-          <div class="summary-card">
-            <span class="summary-card-label">Tokens de salida</span>
-            <span class="summary-card-value" id="uso-tokens-out">—</span>
-            <span class="summary-card-sub">Respuesta generada</span>
-          </div>
-          <div class="summary-card">
-            <span class="summary-card-label">Interacciones</span>
-            <span class="summary-card-value" id="uso-interacciones">—</span>
-            <span class="summary-card-sub">Llamadas al asistente</span>
+        <div class="dash-header">
+          <div>
+            <h1>Uso de IA</h1>
+            <div class="dash-sub">Consumo de tokens del asistente: cuántos entran y salen, con qué modelo y cuántas interacciones. Cifras medidas con los conteos del propio Ollama.</div>
           </div>
         </div>
 
-        <!-- Gráficos -->
-        <h3 class="section-title" style="margin: 6px 0 12px;">Gráficos</h3>
-        <div class="chart-card" style="margin-bottom: 14px;">
-          <h3>Tokens por mes — entrada vs salida</h3>
-          <div class="chart-container"><canvas id="chart-tokens-mes"></canvas></div>
-        </div>
-        <div class="charts-grid">
-          <div class="chart-card">
-            <h3>Tokens por modelo</h3>
-            <div class="chart-container"><canvas id="chart-tokens-modelo"></canvas></div>
-          </div>
-          <div class="chart-card">
-            <h3>Interacciones por modelo</h3>
-            <div class="chart-container"><canvas id="chart-inter-modelo"></canvas></div>
-          </div>
-        </div>
-
-        <!-- Ventanas de Ollama (proxy propio) -->
-        <div class="section">
-          <div class="section-header">
-            <h3 class="section-title">Ventanas de Ollama (medición propia)</h3>
-          </div>
-          <div class="uso-window-grid">
-            <div class="uso-window-card">
-              <span class="uso-window-label">Últimas 5 horas <em>(ventana de sesión)</em></span>
-              <span class="uso-window-value" id="uso-5h-tokens">—</span>
-              <span class="uso-window-sub" id="uso-5h-count">— interacciones</span>
+        <div class="cards-grid cards-4">
+          <div class="kpi" id="kpi-tokens-total">
+            <div class="kpi-top">
+              <span class="kpi-label">Tokens totales</span>
+              <span class="kpi-ic blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>
+              </span>
             </div>
-            <div class="uso-window-card">
-              <span class="uso-window-label">Últimos 7 días <em>(ventana semanal)</em></span>
-              <span class="uso-window-value" id="uso-7d-tokens">—</span>
-              <span class="uso-window-sub" id="uso-7d-count">— interacciones</span>
-            </div>
+            <div class="kpi-value sm" id="uso-tokens-total">—</div>
+            <div class="kpi-delta"><span class="muted">Entrada + salida (histórico)</span></div>
           </div>
-          <p class="uso-note">
-            El límite de Ollama Pro no se mide en tokens sino en uso de GPU, con reseteos cada
-            <strong>5 horas</strong> (sesión) y <strong>7 días</strong> (semanal), y no se expone por API.
-            Estos números son <strong>nuestra propia medición</strong> de tokens en esas mismas ventanas, como referencia.
-            Para tu cupo real, consulta el panel de Ollama:
-            <a class="uso-link" href="https://ollama.com/settings" target="_blank" rel="noopener">ollama.com/settings</a>.
-          </p>
+          <div class="kpi" id="kpi-tokens-in">
+            <div class="kpi-top">
+              <span class="kpi-label">Tokens de entrada</span>
+              <span class="kpi-ic green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+              </span>
+            </div>
+            <div class="kpi-value sm" id="uso-tokens-in">—</div>
+            <div class="kpi-delta"><span class="muted">Prompt enviado al modelo</span></div>
+          </div>
+          <div class="kpi" id="kpi-tokens-out">
+            <div class="kpi-top">
+              <span class="kpi-label">Tokens de salida</span>
+              <span class="kpi-ic purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+              </span>
+            </div>
+            <div class="kpi-value sm" id="uso-tokens-out">—</div>
+            <div class="kpi-delta"><span class="muted">Respuesta generada</span></div>
+          </div>
+          <div class="kpi" id="kpi-interacciones">
+            <div class="kpi-top">
+              <span class="kpi-label">Interacciones</span>
+              <span class="kpi-ic orange">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </span>
+            </div>
+            <div class="kpi-value sm" id="uso-interacciones">—</div>
+            <div class="kpi-delta"><span class="muted">Llamadas al asistente</span></div>
+          </div>
         </div>
 
-        <!-- Por modelo -->
+        <div class="grid-charts">
+          <div class="chart-card">
+            <div class="cc-head">
+              <div>
+                <h4>Tokens por mes — entrada vs salida</h4>
+                <div class="cc-sub">Últimos 6 meses</div>
+              </div>
+            </div>
+            <div id="chart-tokens-mes"></div>
+            <div class="cc-legend" id="legend-tokens-mes"></div>
+          </div>
+        </div>
+
+        <div class="grid-charts gc-2">
+          <div class="chart-card">
+            <div class="cc-head">
+              <div>
+                <h4>Tokens por modelo</h4>
+                <div class="cc-sub">Distribución del consumo</div>
+              </div>
+            </div>
+            <div class="ch-compact donut" id="chart-tokens-modelo"></div>
+            <div class="cc-legend" id="legend-tokens-modelo"></div>
+          </div>
+          <div class="chart-card">
+            <div class="cc-head">
+              <div>
+                <h4>Interacciones por modelo</h4>
+                <div class="cc-sub">Nº de llamadas</div>
+              </div>
+            </div>
+            <div class="ch-compact donut" id="chart-inter-modelo"></div>
+            <div class="cc-legend" id="legend-inter-modelo"></div>
+          </div>
+        </div>
+
+        <div class="grid-charts gc-2">
+          <div class="chart-card">
+            <div class="cc-head">
+              <div>
+                <h4>Sesión 5 h</h4>
+                <div class="cc-sub">Ventana de reseteo de Ollama</div>
+              </div>
+            </div>
+            <div class="ch-compact gauge" id="gauge-5h"></div>
+            <div class="cc-legend" id="gauge-5h-foot"></div>
+          </div>
+          <div class="chart-card">
+            <div class="cc-head">
+              <div>
+                <h4>Semanal 7 d</h4>
+                <div class="cc-sub">Ventana de reseteo semanal</div>
+              </div>
+            </div>
+            <div class="ch-compact gauge" id="gauge-7d"></div>
+            <div class="cc-legend" id="gauge-7d-foot"></div>
+          </div>
+        </div>
+
+        <p class="uso-note">
+          El límite de Ollama Pro no se mide en tokens sino en uso de GPU, con reseteos cada
+          <strong>5 horas</strong> (sesión) y <strong>7 días</strong> (semanal), y no se expone por API.
+          Estos números son <strong>nuestra propia medición</strong> de tokens en esas mismas ventanas, como referencia.
+          Para tu cupo real, consulta el panel de Ollama:
+          <a class="uso-link" href="https://ollama.com/settings" target="_blank" rel="noopener">ollama.com/settings</a>.
+        </p>
+
         <div class="section">
-          <div class="section-header">
-            <h3 class="section-title">Consumo por modelo</h3>
+          <div class="section-head">
+            <h3 class="ss-title">Consumo por modelo</h3>
+            <span class="ss-sub">Interacciones y tokens por modelo</span>
           </div>
           <div class="uso-table-wrap">
             <table class="uso-table">
@@ -136,10 +184,10 @@
           </div>
         </div>
 
-        <!-- Por mes -->
         <div class="section">
-          <div class="section-header">
-            <h3 class="section-title">Consumo por mes</h3>
+          <div class="section-head">
+            <h3 class="ss-title">Consumo por mes</h3>
+            <span class="ss-sub">Mes más reciente primero</span>
           </div>
           <div class="uso-table-wrap">
             <table class="uso-table">
@@ -169,10 +217,11 @@
   <div id="toast" class="toast"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
   <script src="../js/config.js"></script>
   <script src="../js/supabase.js"></script>
   <script src="../js/utils.js"></script>
+  <script src="../js/charts-builders.js"></script>
+  <script src="../js/datos-ia.js"></script>
   <script src="../js/sidebar.js"></script>
   <script src="../js/uso-ia-page.js"></script>
   <script>

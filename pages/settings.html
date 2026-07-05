@@ -78,6 +78,23 @@
               </label>
             </div>
           </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Modelo de IA</div>
+              <div class="settings-row-help">Lo usan el Asistente IA y los análisis de Analytics.</div>
+            </div>
+            <div class="settings-row-control">
+              <select id="pref-modelo-ia">
+                <option value="kimi-k2.6:cloud">Kimi K2.6</option>
+                <option value="glm-5.1:cloud">GLM 5.1</option>
+                <option value="deepseek-v4-flash:cloud">Deepseek V4 Flash</option>
+                <option value="deepseek-v4-pro:cloud">Deepseek V4 Pro</option>
+                <option value="gemma4:31b-cloud">Gemma 4 31B</option>
+                <option value="gpt-oss:120b-cloud">GPT-OSS 120B</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <!-- ============== CATEGORIAS DE GASTO ============== -->
@@ -210,6 +227,15 @@
       // React to theme changes from the sidebar toggle
       document.addEventListener('themechange', (e) => {
         prefDark.checked = !!e.detail.dark;
+      });
+
+      // Modelo de IA: misma preferencia que usa el Asistente (ai-modelo-asistente)
+      const prefModelo = document.getElementById('pref-modelo-ia');
+      const modeloGuardado = localStorage.getItem('ai-modelo-asistente');
+      if (modeloGuardado) prefModelo.value = modeloGuardado;
+      prefModelo.addEventListener('change', () => {
+        localStorage.setItem('ai-modelo-asistente', prefModelo.value);
+        mostrarToast('Modelo de IA actualizado');
       });
 
       inicializarPaginaCategorias();
