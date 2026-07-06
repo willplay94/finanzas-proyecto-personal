@@ -18,6 +18,20 @@
       } catch (e) {}
     })();
   </script>
+  <style>
+    /* Estilo local para errores inline en modales de "Mi cuenta".
+       No existe en styles.css y no queremos crear un archivo nuevo ni tocar
+       el global; vive solo en esta pagina porque solo aqui se necesita. */
+    .form-error {
+      background: var(--red-bg);
+      border: 1px solid rgba(244,63,94,0.25);
+      color: var(--red);
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      margin: 0 0 12px;
+    }
+  </style>
 </head>
 
 <body>
@@ -58,7 +72,8 @@
             </div>
           </div>
           <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-outline" disabled title="Próximamente">Cambiar contraseña</button>
+            <button class="btn btn-outline" id="btn-editar-nombre">Editar nombre</button>
+            <button class="btn btn-outline" id="btn-cambiar-contrasena">Cambiar contraseña</button>
           </div>
         </div>
 
@@ -191,6 +206,57 @@
     </div>
   </div>
 
+  <!-- ============== MODAL: EDITAR NOMBRE ============== -->
+  <div class="modal-overlay" id="modal-editar-nombre">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Editar nombre</h2>
+        <button class="modal-close" id="btn-cerrar-modal-editar-nombre" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="form-editar-nombre">
+        <div class="form-group">
+          <label for="editar-nombre-input">Nombre</label>
+          <input type="text" id="editar-nombre-input" name="editar-nombre" required maxlength="60" autocomplete="name" placeholder="Tu nombre">
+        </div>
+        <div class="form-error" id="editar-nombre-error" style="display:none;"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="btn-cancelar-editar-nombre">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-guardar-nombre">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============== MODAL: CAMBIAR CONTRASEÑA ============== -->
+  <div class="modal-overlay" id="modal-cambiar-contrasena">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Cambiar contraseña</h2>
+        <button class="modal-close" id="btn-cerrar-modal-cambiar-contrasena" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="form-cambiar-contrasena" autocomplete="off">
+        <div class="form-group">
+          <label for="contrasena-actual">Contraseña actual</label>
+          <input type="password" id="contrasena-actual" name="contrasena-actual" required autocomplete="current-password" placeholder="••••••••">
+        </div>
+        <div class="form-group">
+          <label for="contrasena-nueva">Nueva contraseña</label>
+          <input type="password" id="contrasena-nueva" name="contrasena-nueva" required autocomplete="new-password" minlength="6" placeholder="Mínimo 6 caracteres">
+          <span class="form-help">Mínimo 6 caracteres.</span>
+        </div>
+        <div class="form-group">
+          <label for="contrasena-repetir">Repetir nueva contraseña</label>
+          <input type="password" id="contrasena-repetir" name="contrasena-repetir" required autocomplete="new-password" minlength="6" placeholder="Escribila de nuevo">
+        </div>
+        <div class="form-error" id="cambiar-contrasena-error" style="display:none;"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="btn-cancelar-cambiar-contrasena">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-confirmar-cambiar-contrasena">Cambiar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -199,6 +265,7 @@
   <script src="../js/utils.js"></script>
   <script src="../js/sidebar.js"></script>
   <script src="../js/categorias-page.js"></script>
+  <script src="../js/mi-cuenta.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const { data: { session } } = await db.auth.getSession();
@@ -210,6 +277,10 @@
       document.getElementById('profile-info-name').textContent = email.split('@')[0] || 'Usuario';
       document.getElementById('profile-info-meta').textContent = email;
       document.getElementById('profile-avatar').textContent = (email[0] || 'U').toUpperCase();
+
+      // Setear el email global ANTES de inyectar el sidebar, asi el link
+      // "Usuarios" se incluye solo para el admin.
+      window.SB_USER_EMAIL = email;
 
       document.getElementById('sidebar').innerHTML = getSidebarHTML();
       await inicializarSidebar();
@@ -240,6 +311,8 @@
 
       inicializarPaginaCategorias();
       await cargarCategoriasPage();
+
+      inicializarMiCuenta(session, email);
     });
   </script>
 </body>

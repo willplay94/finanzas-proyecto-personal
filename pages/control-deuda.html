@@ -102,6 +102,7 @@
         if (!session) { window.location.href = '../login.html'; return; }
         CONFIG.USER_ID = session.user.id;
         document.getElementById('user-email-text').textContent = session.user.email;
+        window.SB_USER_EMAIL = session.user.email || '';
         document.getElementById('sidebar').innerHTML = getSidebarHTML();
         await inicializarSidebar();
 

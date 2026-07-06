@@ -48,6 +48,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     CONFIG.USER_ID = s.user.id;
     document.getElementById('user-email-text').textContent = s.user.email;
 
+    // Setear el email global ANTES de inyectar el sidebar, asi el link
+    // "Usuarios" se incluye solo para el admin.
+    window.SB_USER_EMAIL = s.user.email || '';
+
     // Sidebar
     document.getElementById('sidebar').innerHTML = getSidebarHTML();
     await inicializarSidebar();

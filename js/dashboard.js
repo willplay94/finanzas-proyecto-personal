@@ -11,6 +11,10 @@ async function inicializarApp() {
     CONFIG.USER_ID = session.user.id;
     document.getElementById('user-email-text').textContent = session.user.email;
 
+    // Setear el email global ANTES de inyectar el sidebar, asi el link
+    // "Usuarios" se incluye solo para el admin.
+    window.SB_USER_EMAIL = session.user.email || '';
+
     // Inject sidebar HTML and initialize sidebar
     document.getElementById('sidebar').innerHTML = getSidebarHTML();
     await inicializarSidebar();

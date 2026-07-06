@@ -132,6 +132,12 @@ function getSidebarHTML() {
   const basePath = _getBasePath();
   const pagesPath = basePath ? '' : 'pages/';
 
+  // El link "Usuarios" solo aparece para el admin. Cada pagina debe setear
+  // window.SB_USER_EMAIL = session.user.email ANTES de llamar a getSidebarHTML().
+  // Si nadie lo setea (ej. error de orden de scripts), el link se oculta.
+  const userEmail = (typeof window !== 'undefined' && window.SB_USER_EMAIL) || '';
+  const esAdmin = userEmail.toLowerCase() === 'willadrosi@gmail.com';
+
   const links = [
     { id: 'index.html',          href: basePath + 'index.html',                 label: 'Dashboard',                icon: _iconGrid(),     enabled: true },
     { id: 'asistente.html',      href: pagesPath + 'asistente.html',            label: 'Asistente IA',             icon: _iconChat(),     enabled: true },
@@ -142,6 +148,17 @@ function getSidebarHTML() {
     { id: 'gastos-anuales.html', href: pagesPath + 'gastos-anuales.html',       label: 'Gastos anuales',           icon: _iconCalendar(), enabled: true },
     { id: 'settings.html',       href: pagesPath + 'settings.html',             label: 'Ajustes',                  icon: _iconSettings(), enabled: true },
   ];
+
+  // Link admin: se inserta despues de "Ajustes" solo si el usuario es admin.
+  if (esAdmin) {
+    links.push({
+      id: 'usuarios.html',
+      href: pagesPath + 'usuarios.html',
+      label: 'Usuarios',
+      icon: _iconUsers(),
+      enabled: true,
+    });
+  }
 
   const linksHtml = links.map(l => `
     <button class="sb-link ${l.enabled ? '' : 'disabled'}"
@@ -205,3 +222,4 @@ function _iconSun()       { return _svgWrap('<circle cx="12" cy="12" r="4"/><pat
 function _iconMoon()      { return _svgWrap('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>', 14); }
 function _iconChat()      { return _svgWrap('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'); }
 function _iconActivity()  { return _svgWrap('<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'); }
+function _iconUsers()     { return _svgWrap('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'); }
