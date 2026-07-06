@@ -4,15 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Personal finance web app (Finanzas Personales) built with vanilla JavaScript, Supabase (PostgreSQL + Edge Functions), and Chart.js. All UI text is in Spanish. No build tools, bundler, or package manager — files are served directly. Includes a conversational AI assistant powered by Ollama Cloud through a Supabase Edge Function.
+Personal finance web app (Finanzas Personales) built with vanilla JavaScript and Supabase (PostgreSQL + Edge Functions). All UI text is in Spanish. No build tools, bundler, or package manager — files are served directly. Charts are rendered with the project's own SVG builders (`window.PChart` in `js/charts-builders.js`) — Chart.js is no longer used (the CDN `<script>` in `index.html` is vestigial). Includes a conversational AI assistant powered by Ollama Cloud through a Supabase Edge Function.
 
 ## Development
 
-No build step required. Open `index.html` in a browser or serve with any static file server. All dependencies load via CDN (Supabase JS SDK v2, Chart.js 4, Google Fonts Inter).
+No build step required. Open `index.html` in a browser, serve with any static file server, or run `python server.py` (serves on port 8123). All dependencies load via CDN (Supabase JS SDK v2, Google Fonts Inter).
 
 There are no tests or linting configured.
 
-The Edge Function lives in `supabase/functions/ai-assistant/` and is deployed via the Supabase MCP (`deploy_edge_function`) or `supabase functions deploy ai-assistant`.
+There are three Edge Functions under `supabase/functions/` — `ai-assistant`, `ai-analytics`, and `usuarios-admin` — deployed via the Supabase MCP (`deploy_edge_function`) or `supabase functions deploy <name>`.
 
 ## Architecture
 
@@ -27,16 +27,23 @@ The Edge Function lives in `supabase/functions/ai-assistant/` and is deployed vi
 - **periodos.js** — Period (month) CRUD, caches periods in `periodosCache`, manages `periodoActual`. `duplicarFijosAlNuevoMes()` handles cuota auto-increment, completed cuota cleanup, and materialization of `gastos_anuales_plan` rows for the new month
 - **gastos.js** — Expense CRUD, form handling, table rendering. Splits expenses into fixed/variable and regular/credit-card sections. Filters by category, type (fijo/variable), and paid status (`recaudado_pagado`). Validates cuotas format and forces `gasto_fijo_variable = 'Fijo'` when cuotas are present; auto-creates `config_gastos_fijos` record for new expenses with cuotas
 - **ingresos.js** — Income CRUD, form handling, table rendering. Filters by category, type (fijo/variable), and received status (`recaudado_pagado`)
-- **graficos.js** — Three Chart.js charts (by category, card vs cash, fixed vs variable)
+- **graficos.js** — Dashboard charts (by category, card vs cash, fixed vs variable), rendered with the SVG builders from `charts-builders.js` (`window.PChart`)
+- **charts-builders.js** — SVG chart builders exported as `window.PChart` (area trend, gauge, rankings, radar, etc.). Return SVG strings; all dynamic text is escaped with `escaparHTML()`. Unified project palette. Ported and hardened from the "Finanzas Personales Design System" prototype
+- **chart-tooltip.js** — Dynamic tooltips for the SVG charts via event delegation on `document` (SVGs are injected with `innerHTML`, so per-element listeners would be lost). Respects `prefers-reduced-motion`
 - **tarjetas-page.js** — Card management page: lists cards with their monthly expenses, CRUD for card config. Filters by category, type, card name, and paid status
-- **sidebar.js** — Shared sidebar logic: auth guard, user email display, dark mode toggle, sidebar navigation highlighting, mobile hamburger toggle, and sidebar HTML generation via `getSidebarHTML()`
+- **sidebar.js** — Shared sidebar logic: auth guard, user email display, dark mode toggle, sidebar navigation highlighting, mobile hamburger toggle, and sidebar HTML generation via `getSidebarHTML()`. Inserts the admin-only "Usuarios" link when the logged-in user is the admin
 - **fijos-page.js** — Fixed items config page (`gastos-fijos.html`): manages `config_gastos_fijos` (with `prioridad`) and `config_ingresos_fijos`. Also renders pending `gastos_anuales_plan` rows that have not yet been materialized into the active period
 - **gastos-anuales.js** — Annual-expense planner page (`gastos-anuales.html`): CRUD for `gastos_anuales` and per-month distribution in `gastos_anuales_plan`. Auto-creates the system category "Gasto anual"
 - **control-deuda.js** — Debt + subscriptions control page (`control-deuda.html`): reads `config_gastos_fijos`, shows progress bars per active cuota and a list of subscriptions (any fixed expense whose category name matches `suscripciones`/`suscripción`). Renders aggregate totals (deuda pendiente, costo mensual de suscripciones)
 - **categorias-page.js** — Categories management page (`settings.html`): CRUD for `categorias_gasto` and `categorias_ingreso`. Tracks usage counts and protects "system categories" (`gasto anual`, `suscripciones`, …) from edit/delete because other features depend on the exact name
+- **mi-cuenta.js** — "Mi cuenta" section in `settings.html`: two modals — edit display name (`db.auth.updateUser({ data: { nombre } })`) and change password (re-auth with `signInWithPassword` then `updateUser({ password })`)
+- **usuarios-page.js** — Admin-only user management page (`usuarios.html`): list/create/edit/deactivate users and change passwords. All actions go through the `usuarios-admin` Edge Function; the frontend checks `ADMIN_EMAIL` as a first barrier (the server re-validates) and prevents the admin from deactivating themselves
 - **asistente.js** — AI assistant page (`asistente.html`): chat UI, model selector, dynamic suggestion chips, NDJSON streaming consumer, **tool-calling loop** (write skills with a human-in-the-loop confirmation card), skills panel, and **persistent chat history** (`chat_conversaciones`/`chat_mensajes`) with a history drawer. See "AI Assistant" section below
 - **asistente-skills.js** — `SKILLS` catalog of the assistant's write actions (`crear_gasto`, `crear_ingreso`, `crear_gasto_anual`, `marcar_pagado`, `marcar_recibido`), serialized to Ollama `tools` via `getToolSchemas()`. Reuses app business rules (`calcularPeriodo`, RPC `iniciar_nuevo_mes`, "Gasto anual" category). Read/consult skills were intentionally removed — queries are answered from the injected context
-- **uso-ia-page.js** — "Uso de IA" page (`uso-ia.html`): reads `ia_uso_tokens` and renders totals, a 5h/7d window proxy, per-model and per-month tables, and three Chart.js charts (tokens per month in vs out, tokens per model, interactions per model)
+- **uso-ia-page.js** — "Uso de IA" page (`uso-ia.html`): renders totals, a 5h/7d window proxy, per-model and per-month tables, and SVG charts (tokens per month in vs out, tokens per model, interactions per model). Pure rendering — all data comes from `datos-ia.js` (`window.DatosIA`)
+- **datos-ia.js** — DOM-free data layer for AI token usage (`window.DatosIA`): loads and caches `ia_uso_tokens` rows, exposes summaries, per-model/per-month breakdowns, and the Ollama window proxy. Renderers must call `cargarUsoTokens({ force: true })` on page init to avoid stale cache
+- **analytics.js** — Analytics page (`analytics.html`): two tabs (Tendencias / Gastos) with KPIs, balance evolution, savings gauge, category rankings/radar/comparisons, historic table, top expenses/categories, recurrent expenses, "gastos hormiga", unusual expenses, and future cuota commitment. Pure rendering over `window.DatosGraficos` + `window.PChart`; charts in hidden tabs render lazily on tab activation. Windows: 24 periods for line charts (`PERIODOS_CARGA`), 12 for tops/averages (`PERIODOS_CALC`)
+- **datos-graficos.js** — DOM-free data layer for analytics (`window.DatosGraficos`): loads and caches up to 24 periods of gastos/ingresos/configs, computes monthly series, tops, recurrentes, hormiga, unusual expenses, and savings rate. Faithful extraction of the numeric logic that used to live in `analytics.js` (internal names keep the `_dg` suffix to avoid global-scope collisions)
 - **dashboard.js** — App orchestrator. Initializes app, loads caches in parallel, wires event listeners, calls render functions
 
 ### Page Structure
@@ -47,9 +54,10 @@ The Edge Function lives in `supabase/functions/ai-assistant/` and is deployed vi
 - **`pages/gastos-anuales.html`** — Annual expenses with per-month distribution
 - **`pages/control-deuda.html`** — Debt and subscriptions control (cuotas progress + suscripciones list)
 - **`pages/asistente.html`** — Conversational AI assistant (write skills / tool-calling + chat history)
-- **`pages/uso-ia.html`** — AI token-usage dashboard (per-model and per-month totals + Chart.js charts)
-- **`pages/settings.html`** — Categories management (gastos + ingresos)
-- **`pages/analytics.html`** — Analytics (placeholder)
+- **`pages/uso-ia.html`** — AI token-usage dashboard (per-model and per-month totals + SVG charts)
+- **`pages/settings.html`** — Settings: categories management (gastos + ingresos) + "Mi cuenta" section (edit name, change password)
+- **`pages/analytics.html`** — Analytics: Tendencias/Gastos tabs with historic trends, tops, recurrentes, gastos hormiga, and savings rate
+- **`pages/usuarios.html`** — User management (admin only; hidden from the sidebar for non-admins)
 
 Root-level pages (`index.html`, `login.html`) and subpages (`pages/`) use relative paths differently for CSS/JS imports (`../css/` vs `css/`). `sidebar.js` handles this via `_getBasePath()` which detects if the current page is inside `pages/`. When adding new pages to `pages/`, use `../` prefixed paths for all shared assets.
 
@@ -65,7 +73,11 @@ All pages (except login) share: top bar (user email + logout + hamburger), sideb
 
 ### Authentication
 
-Login via Supabase Auth (`signInWithPassword`). `login.html` is the entry point — `login.js` checks for existing session and redirects to `index.html` if found. No registration page; users are created manually in Supabase Dashboard. Logout button in header calls `db.auth.signOut()`. The Edge Function authenticates the caller by forwarding the JWT to Supabase via `auth.getUser()`. **Row Level Security is enabled** (see Database), so per-user data isolation is enforced by the database, not just the client.
+Login via Supabase Auth (`signInWithPassword`). `login.html` is the entry point — `login.js` checks for existing session and redirects to `index.html` if found. No self-service registration; users are created by the admin from `pages/usuarios.html` (via the `usuarios-admin` Edge Function) or manually in Supabase Dashboard. Logout button in header calls `db.auth.signOut()`. The Edge Functions authenticate the caller by forwarding the JWT to Supabase via `auth.getUser()`. **Row Level Security is enabled** (see Database), so per-user data isolation is enforced by the database, not just the client.
+
+### User Management (admin only)
+
+`pages/usuarios.html` + `js/usuarios-page.js` + Edge Function `usuarios-admin`. The admin is a single hardcoded email (`ADMIN_EMAIL = 'willadrosi@gmail.com'`, duplicated in `usuarios-page.js` and the Edge Function — keep both in sync). The frontend check and the sidebar link visibility are only a first barrier; the Edge Function re-validates the caller's JWT email before using the service-role Admin API. Supported actions (`POST` with `{ action, ... }`): `listar`, `crear`, `editar`, `cambiar_password`, `toggle_estado` (deactivate = ban; the admin cannot deactivate themselves). Input validation on the server: email regex, password ≥ 6 chars, nombre ≤ 60 chars, UUID format check on ids.
 
 ### Auto-Duplication of Fixed Items
 
@@ -133,6 +145,10 @@ Defined as the `SYSTEM_PROMPT` constant at the top of the Edge Function. To chan
 
 The personality is reinforced structurally by `temperature: 0.3` (low randomness) and by the fact that the user's real financial data is shoved into the same `system` message right after the prompt — the model is grounded on facts, not asked to recall them.
 
+### Edge Function `ai-analytics` (currently unused by the UI)
+
+Non-conversational sibling of `ai-assistant`: one call → one Markdown text (no streaming, no tools). Three modes (`{ modo }` in the body): `insights` (receives pre-computed aggregates from the frontend and turns them into 3–5 actionable insights), `recomendaciones` (3 savings recommendations from the raw context), and `resumen` (prose summary of the latest month). Numeric calculations are NOT done by the AI — the frontend computes aggregates, the model only interprets. Logs token counts to `ia_uso_tokens` like `ai-assistant`. **Note:** the Analytics page's IA tab was removed in v3.7, so no frontend code currently calls this function; it remains deployed for future use.
+
 ## Database (Supabase)
 
 **Tables:** `periodos`, `gastos`, `ingresos`, `categorias_gasto`, `categorias_ingreso`, `tarjetas`, `config_gastos_fijos`, `config_ingresos_fijos`, `gastos_anuales`, `gastos_anuales_plan`, `chat_conversaciones`, `chat_mensajes`, `ia_uso_tokens` (13 total)
@@ -155,4 +171,4 @@ The project has a Supabase MCP server configured in `.mcp.json` for direct datab
 
 ## Development Roadmap
 
-Phases 1-3 (backend migration, frontend base, CRUD) are complete. Phase 6 auth: login implemented and **RLS enabled on all tables**. Recently added: AI assistant + Ollama Edge Function with **write skills (tool-calling)** and persistent **chat history**, **AI token-usage tracking** ("Uso de IA" page), annual expenses, debt/subscriptions control, categories management. Remaining: Phase 4 (dashboard/charts polish), Phase 5 (Vercel deployment), AI analytics/predictions on the Analytics page, and a self-service registration flow ("Ingresar nuevo usuario"). Details in `PLANIFICACION.md`.
+Phases 1-3 (backend migration, frontend base, CRUD) are complete. Phase 6 auth: login implemented and **RLS enabled on all tables**. Recently added: AI assistant + Ollama Edge Function with **write skills (tool-calling)** and persistent **chat history**, **AI token-usage tracking** ("Uso de IA" page), annual expenses, debt/subscriptions control, categories management, **Analytics page** (SVG charts + pure data layers), **admin user management** (`usuarios.html` + `usuarios-admin` Edge Function), "Mi cuenta" section, and a UI redesign with custom SVG chart builders (Chart.js removed). Remaining: Phase 5 (Vercel deployment), re-wiring AI analysis into the Analytics page (the `ai-analytics` Edge Function is deployed but the IA tab was removed in v3.7), and a self-service registration flow. Details in `PLANIFICACION.md`.
