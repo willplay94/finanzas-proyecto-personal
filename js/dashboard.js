@@ -407,23 +407,21 @@ function actualizarKPI(id, valor, serie, color, tipo, actual, anterior) {
 }
 
 // ==================== MOVIMIENTOS ====================
-// La página de movimientos reutiliza los mismos caches y filtros que el dashboard.
-// Solo necesita repintar las tablas (los datos ya están cargados en cargarDashboard).
+// La página de movimientos siempre recarga los datos del periodo actual desde la BD,
+// para reflejar correctamente los cambios de mes y las altas/bajas/ediciones
+// realizadas desde esta misma página. Se reutilizan los mismos caches y filtros
+// que el dashboard, pero el cache NO se considera fresco entre llamadas.
 async function cargarMovimientos() {
   if (!periodoActual) return;
-  // Si no hay cache (p. ej. entrada directa a movimientos sin pasar por dashboard),
-  // cargar los datos del mes.
-  if (!gastosMesCache.length && !ingresosMesCache.length) {
-    const { anio, mes } = periodoActual;
-    const [gastos, ingresos] = await Promise.all([
-      obtenerGastosMes(anio, mes),
-      obtenerIngresosMes(anio, mes),
-    ]);
-    gastosMesCache = gastos;
-    ingresosMesCache = ingresos;
-    poblarFiltrosGastos(gastos);
-    poblarFiltrosIngresos(ingresos);
-  }
+  const { anio, mes } = periodoActual;
+  const [gastos, ingresos] = await Promise.all([
+    obtenerGastosMes(anio, mes),
+    obtenerIngresosMes(anio, mes),
+  ]);
+  gastosMesCache = gastos;
+  ingresosMesCache = ingresos;
+  poblarFiltrosGastos(gastos);
+  poblarFiltrosIngresos(ingresos);
   aplicarFiltrosGastos();
   aplicarFiltrosIngresos();
 }
