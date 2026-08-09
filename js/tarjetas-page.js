@@ -79,17 +79,20 @@ async function abrirModalTarjeta(id = null) {
   const form = document.getElementById('form-tarjeta');
   const titulo = document.getElementById('modal-tarjeta-titulo');
 
+  form.reset();
+
   if (id) {
-    titulo.textContent = 'Editar Tarjeta';
     const tarjeta = tarjetasCache.find(t => t.id === id);
-    if (tarjeta) {
-      form.elements['tarjeta-id'].value = tarjeta.id;
-      form.elements['tarjeta-nombre'].value = tarjeta.nombre;
-      form.elements['tarjeta-dia-corte'].value = tarjeta.dia_corte;
+    if (!tarjeta) {
+      mostrarToast('No se encontró la tarjeta', 'error');
+      return;
     }
+    titulo.textContent = 'Editar Tarjeta';
+    form.elements['tarjeta-id'].value = tarjeta.id;
+    form.elements['tarjeta-nombre'].value = tarjeta.nombre;
+    form.elements['tarjeta-dia-corte'].value = tarjeta.dia_corte;
   } else {
     titulo.textContent = 'Nueva Tarjeta';
-    form.reset();
     form.elements['tarjeta-id'].value = '';
     form.elements['tarjeta-dia-corte'].value = '15';
   }
@@ -113,7 +116,20 @@ async function guardarTarjeta(e) {
     return;
   }
 
+  // Duplicate check (case-insensitive, trimmed) against active tarjetas, excluding current id.
+  const duplicada = tarjetasCache.find(t =>
+    t.nombre && t.nombre.trim().toLowerCase() === nombre.toLowerCase() && t.id !== id
+  );
+  if (duplicada) {
+    mostrarToast('Ya existe una tarjeta con ese nombre', 'error');
+    return;
+  }
+
   if (id) {
+    // EDIT — capture old name for cascade rename
+    const original = tarjetasCache.find(t => t.id === id);
+    const oldName = original ? original.nombre : null;
+
     const { error } = await db
       .from('tarjetas')
       .update({ nombre, dia_corte: diaCorte })
@@ -123,14 +139,25 @@ async function guardarTarjeta(e) {
       mostrarToast('Error al actualizar tarjeta', 'error');
       return;
     }
-    mostrarToast('Tarjeta actualizada');
+
+    // Cascade rename across related tables when the name changes.
+    if (oldName && oldName !== nombre) {
+      const ok = await renombrarUsosTarjeta(oldName, nombre);
+      if (!ok) {
+        mostrarToast('Tarjeta renombrada, pero algunos registros no se actualizaron', 'error');
+      } else {
+        mostrarToast(`Tarjeta "${oldName}" → "${nombre}" actualizada en todos los registros`);
+      }
+    } else {
+      mostrarToast('Tarjeta actualizada');
+    }
   } else {
     const { error } = await db
       .from('tarjetas')
       .insert({ user_id: CONFIG.USER_ID, nombre, dia_corte: diaCorte, activa: true });
     if (error) {
       console.error('Error creando tarjeta:', error);
-      mostrarToast('Error al crear tarjeta', 'error');
+      mostrarToast(error.code === '23505' ? 'Ya existe una tarjeta con ese nombre' : 'Error al crear tarjeta', 'error');
       return;
     }
     mostrarToast('Tarjeta creada');
@@ -139,7 +166,32 @@ async function guardarTarjeta(e) {
   cerrarModalTarjeta();
   await cargarTarjetas();
   actualizarCorteInfo();
+  await cargarGastosTarjetaPage();
   renderizarListaTarjetasConfig();
+}
+
+// Cascade rename: update the related tables to use the new tarjeta name.
+async function renombrarUsosTarjeta(oldName, newName) {
+  const [resGastos, resConfig] = await Promise.all([
+    db.from('gastos')
+      .update({ gastos_con_tarjeta: newName })
+      .eq('user_id', CONFIG.USER_ID)
+      .eq('gastos_con_tarjeta', oldName),
+    db.from('config_gastos_fijos')
+      .update({ gastos_con_tarjeta: newName })
+      .eq('user_id', CONFIG.USER_ID)
+      .eq('gastos_con_tarjeta', oldName),
+  ]);
+
+  if (resGastos.error) {
+    console.error('Error renombrando gastos_con_tarjeta en gastos:', resGastos.error);
+    return false;
+  }
+  if (resConfig.error) {
+    console.error('Error renombrando gastos_con_tarjeta en config_gastos_fijos:', resConfig.error);
+    return false;
+  }
+  return true;
 }
 
 async function eliminarTarjeta(id) {
