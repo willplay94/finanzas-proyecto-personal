@@ -452,7 +452,8 @@ function obtenerHormiga({ top = 10 } = {}) {
     .map(g => ({ nombre: g.nombre, count: g.count, promedio: g.promedio, total: g.total }));
 }
 
-// Gastos inusuales del período activo: monto > 1.5× el promedio histórico de su categoría.
+// Gastos inusuales del período activo: monto > 1.5× la mediana histórica de su categoría,
+// con un piso absoluto de $20.000 COP sobre la mediana para evitar desvíos triviales.
 function obtenerInusuales() {
   const activo = _periodoActivo();
   if (!activo) return [];
@@ -466,31 +467,43 @@ function obtenerInusuales() {
     const k = _clavePeriodo(g.anio_periodo, g.mes_periodo);
     if (k === keyActivo) return;
     const cat = g.tipo_de_gasto || 'Sin categoría';
-    const h = histPorCat[cat] || (histPorCat[cat] = { suma: 0, n: 0, meses: new Set() });
-    h.suma += Number(g.monto || 0);
-    h.n++;
+    const h = histPorCat[cat] || (histPorCat[cat] = { montos: [], meses: new Set() });
+    h.montos.push(Number(g.monto || 0));
     h.meses.add(k);
     nombresVistos.add(_normalizarNombre(g.nombre));
   });
+
+  // Mediana de los montos individuales históricos de una categoría.
+  const mediana = montos => {
+    if (!montos.length) return 0;
+    const ordenados = [...montos].sort((a, b) => a - b);
+    const mid = Math.floor(ordenados.length / 2);
+    return ordenados.length % 2
+      ? ordenados[mid]
+      : (ordenados[mid - 1] + ordenados[mid]) / 2;
+  };
 
   return _gastosDePeriodo(activo)
     .map(g => {
       const cat = g.tipo_de_gasto || 'Sin categoría';
       const h = histPorCat[cat];
-      if (!h || h.meses.size < 2 || h.n === 0) return null;
-      const promCat = h.suma / h.n;
-      if (promCat <= 0 || Number(g.monto) <= promCat * 1.5) return null;
+      if (!h || h.meses.size < 2 || h.montos.length === 0) return null;
+      const medCat = mediana(h.montos);
+      const monto = Number(g.monto);
+      // Umbral 1.5× la mediana + piso absoluto de $20.000 COP sobre la mediana.
+      if (medCat <= 0 || monto <= medCat * 1.5 || (monto - medCat) < 20000) return null;
       return {
         nombre: g.nombre,
         categoria: cat,
-        monto: Number(g.monto),
-        promedioCategoria: promCat,
-        desvioPct: ((Number(g.monto) / promCat) - 1) * 100,
+        monto,
+        medianaCategoria: medCat,
+        desvioPct: ((monto / medCat) - 1) * 100,
         esNuevo: !nombresVistos.has(_normalizarNombre(g.nombre)),
       };
     })
     .filter(Boolean)
-    .sort((a, b) => b.desvioPct - a.desvioPct);
+    .sort((a, b) => b.desvioPct - a.desvioPct)
+    .slice(0, 10);
 }
 
 // Compromiso futuro: cuánto ya está comprometido en cuotas para los próximos 6 meses.
@@ -513,7 +526,19 @@ function obtenerCuotasFuturas() {
     });
   }
   const deudaPendiente = conCuotas.reduce((s, c) => s + Number(c.monto || 0) * (c.parsed.total - c.parsed.actual), 0);
-  return { meses, deudaPendiente, activas: conCuotas.length };
+  return {
+    meses, // mantener por si se usa en otro lado (obtenerAgregadosIA lo usa)
+    deudaPendiente,
+    activas: conCuotas.length,
+    detalle: conCuotas.map(c => ({
+      nombre: c.nombre,
+      montoMensual: Number(c.monto || 0),
+      cuotaActual: c.parsed.actual,
+      cuotaTotal: c.parsed.total,
+      mesesRestantes: c.parsed.total - c.parsed.actual,
+      pendienteTotal: Number(c.monto || 0) * (c.parsed.total - c.parsed.actual),
+    })),
+  };
 }
 
 // ==================== IA AGREGADOS ====================

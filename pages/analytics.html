@@ -155,33 +155,42 @@
               </div>
             </div>
 
-            <div class="section">
-              <div class="section-head">
-                <h3 class="ss-title" id="comparativa-titulo">Comparativa por categoría</h3>
-                <span class="ss-sub">Mes actual vs anterior</span>
-              </div>
-              <div class="ss">
-                <table class="tbl">
-                  <thead>
-                    <tr><th>Categoría</th><th>Mes actual</th><th>Anterior</th><th>Variación</th></tr>
-                  </thead>
-                  <tbody id="comparativa-body"></tbody>
-                </table>
+            <div class="subtabs">
+              <button class="subtab active" data-subtab="comparativa">Comparativa</button>
+              <button class="subtab" data-subtab="historico">Histórico</button>
+            </div>
+
+            <div class="subtab-panel active" data-subtab-panel="comparativa">
+              <div class="section">
+                <div class="section-head">
+                  <h3 class="ss-title" id="comparativa-titulo">Comparativa por categoría</h3>
+                  <span class="ss-sub">Mes actual vs anterior</span>
+                </div>
+                <div class="ss">
+                  <table class="tbl">
+                    <thead>
+                      <tr><th>Categoría</th><th>Mes actual</th><th>Anterior</th><th>Variación</th></tr>
+                    </thead>
+                    <tbody id="comparativa-body"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
-            <div class="section">
-              <div class="section-head">
-                <h3 class="ss-title">Histórico mensual</h3>
-                <span class="ss-sub">Últimos 12 meses · el más reciente primero</span>
-              </div>
-              <div class="ss">
-                <table class="tbl">
-                  <thead>
-                    <tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Balance</th><th>% Ahorro</th></tr>
-                  </thead>
-                  <tbody id="historico-body"></tbody>
-                </table>
+            <div class="subtab-panel" data-subtab-panel="historico">
+              <div class="section">
+                <div class="section-head">
+                  <h3 class="ss-title">Histórico mensual</h3>
+                  <span class="ss-sub">Últimos 12 meses · el más reciente primero</span>
+                </div>
+                <div class="ss">
+                  <table class="tbl">
+                    <thead>
+                      <tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Balance</th><th>% Ahorro</th></tr>
+                    </thead>
+                    <tbody id="historico-body"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
@@ -203,37 +212,50 @@
               </div>
             </div>
 
-            <div class="section">
-              <div class="section-head">
-                <h3 class="ss-title">Top 10 gastos</h3>
-                <span class="ss-sub">Los golpes grandes del año (12m)</span>
-              </div>
-              <div class="ss">
-                <table class="tbl">
-                  <thead>
-                    <tr><th>#</th><th>Gasto</th><th>Categoría</th><th>Mes</th><th class="num">Monto</th></tr>
-                  </thead>
-                  <tbody id="top-gastos-body"></tbody>
-                </table>
+            <div class="subtabs">
+              <button class="subtab active" data-subtab="top-gastos">Top gastos</button>
+              <button class="subtab" data-subtab="top-categorias">Top categorías</button>
+              <button class="subtab" data-subtab="recurrentes">Recurrentes</button>
+              <button class="subtab" data-subtab="hormiga">Hormiga</button>
+              <button class="subtab" data-subtab="inusuales">Inusuales</button>
+              <button class="subtab" data-subtab="cuotas">Cuotas futuras</button>
+            </div>
+
+            <div class="subtab-panel active" data-subtab-panel="top-gastos">
+              <div class="section">
+                <div class="section-head">
+                  <h3 class="ss-title">Top 10 gastos</h3>
+                  <span class="ss-sub">Los golpes grandes del año (12m)</span>
+                </div>
+                <div class="ss">
+                  <table class="tbl">
+                    <thead>
+                      <tr><th>#</th><th>Gasto</th><th>Categoría</th><th>Mes</th><th class="num">Monto</th></tr>
+                    </thead>
+                    <tbody id="top-gastos-body"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
-            <div class="section">
-              <div class="section-head">
-                <h3 class="ss-title">Top categorías</h3>
-                <span class="ss-sub">Total 12m · promedio mensual · variación vs mes anterior</span>
-              </div>
-              <div class="ss">
-                <table class="tbl">
-                  <thead>
-                    <tr><th>Categoría</th><th class="num">Total 12m</th><th class="num">Promedio/mes</th><th class="num">Mes actual</th><th>Variación</th></tr>
-                  </thead>
-                  <tbody id="top-categorias-body"></tbody>
-                </table>
+            <div class="subtab-panel" data-subtab-panel="top-categorias">
+              <div class="section">
+                <div class="section-head">
+                  <h3 class="ss-title">Top categorías</h3>
+                  <span class="ss-sub">Total, promedio mensual y variación del último año (12 meses)</span>
+                </div>
+                <div class="ss">
+                  <table class="tbl">
+                    <thead>
+                      <tr><th>Categoría</th><th class="num">Total último año</th><th class="num">Promedio mensual</th><th class="num">Mes en curso</th><th>vs mes anterior</th></tr>
+                    </thead>
+                    <tbody id="top-categorias-body"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
-            <div class="grid-charts gc-2">
+            <div class="subtab-panel" data-subtab-panel="recurrentes">
               <div class="section">
                 <div class="section-head">
                   <h3 class="ss-title">Gastos recurrentes</h3>
@@ -248,6 +270,9 @@
                   </table>
                 </div>
               </div>
+            </div>
+
+            <div class="subtab-panel" data-subtab-panel="hormiga">
               <div class="section">
                 <div class="section-head">
                   <h3 class="ss-title">Gastos hormiga</h3>
@@ -264,33 +289,38 @@
               </div>
             </div>
 
-            <div class="section">
-              <div class="section-head">
-                <h3 class="ss-title">Gastos inusuales del mes</h3>
-                <span class="ss-sub">Monto mayor a 1.5× el promedio histórico de su categoría</span>
-              </div>
-              <div class="ss">
-                <table class="tbl">
-                  <thead>
-                    <tr><th>Gasto</th><th>Categoría</th><th class="num">Monto</th><th class="num">Promedio categoría</th><th>Desvío</th></tr>
-                  </thead>
-                  <tbody id="inusuales-body"></tbody>
-                </table>
+            <div class="subtab-panel" data-subtab-panel="inusuales">
+              <div class="section">
+                <div class="section-head">
+                  <h3 class="ss-title">Gastos inusuales del mes</h3>
+                  <span class="ss-sub">Gastos del mes que superan 1.5× la mediana histórica de su categoría</span>
+                </div>
+                <div class="ss">
+                  <table class="tbl">
+                    <thead>
+                      <tr><th>Gasto</th><th>Categoría</th><th class="num">Monto</th><th class="num">Mediana categoría</th><th>Desvío</th></tr>
+                    </thead>
+                    <tbody id="inusuales-body"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
-            <div class="section">
-              <div class="section-head">
-                <h3 class="ss-title">Compromiso futuro de cuotas</h3>
-                <span class="ss-sub" id="cuotas-futuras-resumen"></span>
-              </div>
-              <div class="ss">
-                <table class="tbl">
-                  <thead>
-                    <tr><th>Mes</th><th class="num">Cuotas activas</th><th class="num">Comprometido</th></tr>
-                  </thead>
-                  <tbody id="cuotas-futuras-body"></tbody>
-                </table>
+            <div class="subtab-panel" data-subtab-panel="cuotas">
+              <div class="section">
+                <div class="section-head">
+                  <h3 class="ss-title">Compromiso de cuotas próximas</h3>
+                  <span class="ss-sub">Cuotas que ya tienes comprometidas para los próximos 6 meses (de gastos a cuotas activas)</span>
+                  <span class="ss-sub" id="cuotas-futuras-resumen"></span>
+                </div>
+                <div class="ss">
+                  <table class="tbl">
+                    <thead>
+                      <tr><th>Gasto</th><th class="num">Cuota actual</th><th class="num">Total cuotas</th><th class="num">Monto/mes</th><th class="num">Meses restantes</th><th class="num">Pendiente total</th></tr>
+                    </thead>
+                    <tbody id="cuotas-futuras-body"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
 

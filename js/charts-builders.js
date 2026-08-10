@@ -377,7 +377,10 @@
     const bw = Math.min((W - gap * (n - 1)) / n, 30);
     const usableW = n * bw + (n - 1) * gap;
     const offX = (W - usableW) / 2;
-    const seg = 3;
+    // Radio de esquinas opt-in: si opts.radius != null se usa ese valor (0 = barras
+    // cuadradas); si no, se preserva el redondeo actual. Seg separa segmentos del stack.
+    const radius = opts.radius != null ? opts.radius : Math.min(bw / 2, 7);
+    const seg = opts.seg != null ? opts.seg : 3;
     let out = '';
     safeMonths.forEach((m, i) => {
       const x = offX + i * (bw + gap);
@@ -391,7 +394,7 @@
         const h = scale(v, 0, max, 0, H - padB - padT);
         if (h < 1) return;
         const y = yCursor - h;
-        out += `<rect class="ch-bar" x="${x.toFixed(1)}" y="${(y + seg / 2).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h - seg, 3).toFixed(1)}" rx="${Math.min(bw / 2, 7)}" fill="${se.color}" data-tooltip="${esc(se.name || '')}: ${esc(fmtCOP(v))}"></rect>`;
+        out += `<rect class="ch-bar" x="${x.toFixed(1)}" y="${(y + seg / 2).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h - seg, 3).toFixed(1)}" rx="${radius}" fill="${se.color}" data-tooltip="${esc(se.name || '')}: ${esc(fmtCOP(v))}"></rect>`;
         yCursor = y;
       });
       out += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${esc(m)}</text>`;

@@ -22,3 +22,17 @@ skills-lock.json
 
 # Backups comprimidos
 *.tar.gz
+
+# Screenshots de QA (evidencia de pruebas, no código del proyecto)
+qa-screenshots/
+*.png
+
+# Config local de OpenCode
+opencode.json
+
+# Documentacion interna (no relevante para el repo publico)
+AGENTS.md
+CLAUDE.md
+PLAN_ASISTENTE_HABILIDADES.md
+PLAN_AUTH_RLS.md
+PLANIFICACION.md
