@@ -12,6 +12,7 @@ let tabGastosRendered = false; // los charts en tabs ocultos se renderizan al ac
 
 async function inicializarAnalytics() {
   inicializarTabsAnalytics();
+  inicializarSubtabs();
 
   try {
     await DatosGraficos.cargarDatosHistoricos(PERIODOS_CARGA, { force: true });
@@ -59,6 +60,26 @@ function inicializarTabsAnalytics() {
           renderCuotasFuturas();
         }
       }
+    });
+  });
+}
+
+// Sub-pestañas de tablas dentro de cada tab principal. El listener tiene scope por
+// sección (el tab que contiene las sub-pestañas) para no colisionar con los tabs
+// principales (.toolbar-tab[data-tab]).
+function inicializarSubtabs() {
+  document.querySelectorAll('.subtabs').forEach(contenedor => {
+    const subtabs = contenedor.querySelectorAll('.subtab[data-subtab]');
+    const seccion = contenedor.parentElement; // el tab que contiene estas sub-pestañas
+    subtabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        subtabs.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.subtab;
+        seccion.querySelectorAll('.subtab-panel').forEach(p => {
+          p.classList.toggle('active', p.dataset.subtabPanel === target);
+        });
+      });
     });
   });
 }
@@ -277,7 +298,7 @@ function renderChartCategoriasMes() {
   if (!cont || !window.PChart) return;
   const { labels, datasets } = DatosGraficos.obtenerBarrasApiladasCategorias(6, 6);
   if (!labels.length) { cont.innerHTML = '<p class="empty-msg">Sin gastos en la ventana.</p>'; return; }
-  cont.innerHTML = PChart.stackedPills(labels, datasets);
+  cont.innerHTML = PChart.stackedPills(labels, datasets, { radius: 0, seg: 0 });
   const legend = document.getElementById('legend-categorias-mes');
   if (legend) {
     legend.innerHTML = datasets.map(d => `<span><i style="background:${d.color}"></i>${escaparHTML(d.label)}</span>`).join('');
@@ -412,32 +433,37 @@ function renderInusuales() {
       <td class="tname">${escaparHTML(u.nombre || '—')}${u.esNuevo ? ' <span class="chip-mini">Nuevo</span>' : ''}</td>
       <td>${escaparHTML(u.categoria)}</td>
       <td class="mono">${formatearMoneda(u.monto)}</td>
-      <td class="mono">${formatearMoneda(u.promedioCategoria)}</td>
-      <td><span class="delta down">▲ ${pctTexto(u.desvioPct)}</span></td>
+      <td class="mono">${formatearMoneda(u.medianaCategoria)}</td>
+      <td><span class="delta down">▲ ${pctTexto(u.desvioPct)} sobre mediana</span></td>
     </tr>`).join('');
 }
 
 function renderCuotasFuturas() {
   const tbody = document.getElementById('cuotas-futuras-body');
   if (!tbody) return;
-  const { meses, deudaPendiente, activas } = DatosGraficos.obtenerCuotasFuturas();
+  const { detalle, deudaPendiente, activas } = DatosGraficos.obtenerCuotasFuturas();
   setTexto('cuotas-futuras-resumen', activas
     ? `${activas} cuotas activas · Deuda pendiente total: ${formatearMoneda(deudaPendiente)}`
     : 'No tienes cuotas activas. ✓');
   if (!activas) {
-    tbody.innerHTML = `<tr><td colspan="3" class="empty-msg">Sin compromisos futuros de cuotas.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">Sin compromisos futuros de cuotas.</td></tr>`;
     return;
   }
-  const max = Math.max(...meses.map(m => m.total)) || 1;
-  tbody.innerHTML = meses.map(m => {
-    const w = (m.total / max) * 100;
+  // Ordenar por pendiente total descendente
+  const rows = detalle.slice().sort((a, b) => b.pendienteTotal - a.pendienteTotal);
+  const max = Math.max(...rows.map(r => r.pendienteTotal)) || 1;
+  tbody.innerHTML = rows.map(r => {
+    const w = (r.pendienteTotal / max) * 100;
     return `<tr>
-      <td class="tname">${escaparHTML(m.label)}</td>
-      <td class="mono">${m.count} cuotas</td>
+      <td class="tname">${escaparHTML(r.nombre)}</td>
+      <td class="mono">${r.cuotaActual}/${r.cuotaTotal}</td>
+      <td class="mono">${r.cuotaTotal}</td>
+      <td class="mono">${formatearMoneda(r.montoMensual)}</td>
+      <td class="mono">${r.mesesRestantes}</td>
       <td class="tbar-cell">
         <div class="tbar-wrap">
           <div class="tbar" style="width:${w.toFixed(1)}%;background:#3B82F6"></div>
-          <span class="mono">${formatearMoneda(m.total)}</span>
+          <span class="mono">${formatearMoneda(r.pendienteTotal)}</span>
         </div>
       </td>
     </tr>`;
