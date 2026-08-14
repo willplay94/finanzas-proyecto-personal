@@ -531,6 +531,8 @@ input, select, textarea { font-family: inherit; }
 .data-table tbody tr:hover { background: var(--bg-hover); }
 .data-table tbody tr.row-pagado td { opacity: 0.55; }
 .data-table tbody tr:last-child td { border-bottom: none; }
+/* Las filas con data-id son clickeables (abren el menú contextual). */
+.data-table tbody tr[data-id] { cursor: pointer; }
 /* La fecha siempre en una sola línea: en columnas angostas no debe envolver
    en 2-3 líneas y romper la altura de la fila. */
 .data-table td.col-fecha { white-space: nowrap; }
@@ -571,6 +573,40 @@ input, select, textarea { font-family: inherit; }
   display: flex; gap: 4px; justify-content: flex-end;
   white-space: nowrap;
 }
+
+/* ==================== MENÚ CONTEXTUAL DE FILA ==================== */
+/* Popover único anexado a <body> (fuera de .table-responsive, que tiene
+   overflow-x: auto y lo recortaría). position: fixed con clamp al viewport. */
+.fila-menu {
+  position: fixed;
+  z-index: 95;
+  min-width: 180px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  padding: 4px;
+  display: none;
+}
+.fila-menu-item {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none; background: transparent;
+  border-radius: 7px;
+  color: var(--text-primary);
+  font-size: 13px; font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.fila-menu-item svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--text-secondary); }
+.fila-menu-item:hover { background: var(--bg-hover); }
+.fila-menu-item:hover svg { color: var(--text-primary); }
+.fila-menu-item-danger { color: var(--red); }
+.fila-menu-item-danger svg { color: var(--red); }
+.fila-menu-item-danger:hover { background: var(--red-bg); color: var(--red); }
+.fila-menu-item-danger:hover svg { color: var(--red); }
 
 /* Cell with initial-letter badge (gastos / ingresos rows) */
 .cell-with-initial {
@@ -1135,6 +1171,23 @@ body.light-mode .cat-row.system .cat-row-name { color: #A16207; }
 .plan-totales strong { font-weight: 600; }
 .plan-diff { color: var(--text-muted); }
 
+/* ==================== SIDEBAR COLLAPSE (desktop only) ==================== */
+/* El colapso del sidebar SOLO aplica en desktop. En mobile el hamburger ya
+   cubre el overlay, así que estas reglas nunca deben salir de este media
+   query o romperían el comportamiento mobile. */
+@media (min-width: 769px) {
+  html.sidebar-collapsed .app-layout {
+    grid-template-columns: 0 1fr;
+  }
+  html.sidebar-collapsed .sidebar {
+    display: none;
+  }
+  /* Botón de colapso del sidebar: solo visible en desktop. */
+  .btn-sidebar-toggle {
+    display: inline-flex;
+  }
+}
+
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 1100px) {
   .toolbar-search input { width: 200px; }
@@ -1168,6 +1221,9 @@ body.light-mode .cat-row.system .cat-row-name { color: #A16207; }
   }
 
   .btn-hamburger { display: inline-flex; }
+  /* El botón de colapso del sidebar es solo desktop: en mobile el hamburger
+     existente ya cubre el overlay, así que se oculta. */
+  .btn-sidebar-toggle { display: none; }
   .top-bar { padding: 0 16px; }
   .content-area { padding: 16px; }
 

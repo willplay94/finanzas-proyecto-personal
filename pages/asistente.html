@@ -16,6 +16,9 @@
         if (localStorage.getItem('darkMode') === 'false') {
           document.documentElement.classList.add('light-mode');
         }
+        if (localStorage.getItem('sidebarCollapsed') === 'true') {
+          document.documentElement.classList.add('sidebar-collapsed');
+        }
       } catch (e) {}
     })();
   </script>

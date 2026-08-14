@@ -53,6 +53,35 @@ async function inicializarSidebar() {
     });
   }
 
+  // Desktop sidebar collapse/expand toggle (injected into .top-bar-left)
+  const topBarLeft = document.querySelector('.top-bar-left');
+  if (topBarLeft && !document.getElementById('btn-sidebar-toggle')) {
+    const toggleBtn = document.createElement('button');
+    toggleBtn.id = 'btn-sidebar-toggle';
+    toggleBtn.className = 'btn-hamburger btn-sidebar-toggle';
+    toggleBtn.setAttribute('aria-label', 'Colapsar menú lateral');
+    toggleBtn.setAttribute('aria-expanded', 'true');
+    toggleBtn.innerHTML = _iconSidebarCollapse();
+    // Insertar antes del elemento .user-email existente
+    const userEmail = topBarLeft.querySelector('.user-email');
+    if (userEmail) {
+      topBarLeft.insertBefore(toggleBtn, userEmail);
+    } else {
+      topBarLeft.appendChild(toggleBtn);
+    }
+
+    const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+    document.documentElement.classList.toggle('sidebar-collapsed', isCollapsed);
+    actualizarBotonSidebar(toggleBtn, isCollapsed);
+
+    toggleBtn.addEventListener('click', () => {
+      const next = !document.documentElement.classList.contains('sidebar-collapsed');
+      document.documentElement.classList.toggle('sidebar-collapsed', next);
+      localStorage.setItem('sidebarCollapsed', String(next));
+      actualizarBotonSidebar(toggleBtn, next);
+    });
+  }
+
   // Sidebar navigation links
   document.querySelectorAll('.sb-link[data-page-file]').forEach(item => {
     if (item.classList.contains('disabled')) return;
@@ -100,6 +129,14 @@ function actualizarBotonTema(btn, isDark) {
     btn.innerHTML = `${_iconMoon()}<span>Oscuro</span>`;
     btn.setAttribute('aria-label', 'Cambiar a modo oscuro');
   }
+}
+
+// Sincroniza el icono del botón de colapso del sidebar según el estado.
+// Colapsado → icono de expandir (panel abriéndose); expandido → icono de colapsar.
+function actualizarBotonSidebar(btn, collapsed) {
+  btn.innerHTML = collapsed ? _iconSidebarExpand() : _iconSidebarCollapse();
+  btn.setAttribute('aria-label', collapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral');
+  btn.setAttribute('aria-expanded', String(!collapsed));
 }
 
 // Public helper for dashboard.js to update the sidebar balance card.
@@ -223,3 +260,12 @@ function _iconMoon()      { return _svgWrap('<path d="M21 12.79A9 9 0 1 1 11.21 
 function _iconChat()      { return _svgWrap('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'); }
 function _iconActivity()  { return _svgWrap('<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'); }
 function _iconUsers()     { return _svgWrap('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'); }
+
+// Icono de colapso del sidebar (doble chevron hacia la izquierda)
+function _iconSidebarCollapse() {
+  return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>';
+}
+// Icono de expansión del sidebar (doble chevron hacia la derecha)
+function _iconSidebarExpand() {
+  return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>';
+}

@@ -224,7 +224,7 @@ function crearTablaIngresosHTML(ingresos) {
         </thead>
         <tbody>
           ${ordenados.map(i => `
-            <tr class="${i.recaudado_pagado ? 'row-pagado' : ''}">
+            <tr class="${i.recaudado_pagado ? 'row-pagado' : ''}" data-id="${i.id}" data-tipo="ingreso">
               <td>${renderizarIconoFila(i.nombre, 'green')}</td>
               <td class="monto">${formatearMoneda(i.monto)}</td>
               <td><span class="badge">${escaparHTML(i.tipo_de_ingreso) || '—'}</span></td>

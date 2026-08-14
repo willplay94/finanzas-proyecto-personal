@@ -16,6 +16,9 @@
         if (localStorage.getItem('darkMode') === 'false') {
           document.documentElement.classList.add('light-mode');
         }
+        if (localStorage.getItem('sidebarCollapsed') === 'true') {
+          document.documentElement.classList.add('sidebar-collapsed');
+        }
       } catch (e) {}
     })();
   </script>
@@ -528,6 +531,7 @@
   <script src="js/datos-graficos.js"></script>
   <script src="js/charts-builders.js"></script>
   <script src="js/chart-tooltip.js"></script>
+  <script src="js/fila-menu.js"></script>
   <script src="js/graficos.js"></script>
   <script src="js/tarjetas-page.js"></script>
   <script src="js/dashboard.js"></script>

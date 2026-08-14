@@ -278,7 +278,7 @@ function crearTablaGastosUnificadaHTML(gastos) {
         </thead>
         <tbody>
           ${ordenados.map(g => `
-            <tr class="${g.recaudado_pagado ? 'row-pagado' : ''}">
+            <tr class="${g.recaudado_pagado ? 'row-pagado' : ''}" data-id="${g.id}" data-tipo="gasto">
               <td>${renderizarIconoFilaGasto(g)}</td>
               <td class="monto">${formatearMoneda(g.monto)}</td>
               <td><span class="badge">${escaparHTML(g.tipo_de_gasto) || '—'}</span></td>
@@ -381,7 +381,7 @@ function crearTablaGastosTarjetaHTML(gastos) {
         </thead>
         <tbody>
           ${ordenados.map(g => `
-            <tr class="${g.recaudado_pagado ? 'row-pagado' : ''}">
+            <tr class="${g.recaudado_pagado ? 'row-pagado' : ''}" data-id="${g.id}" data-tipo="gasto">
               <td>${renderizarIconoFilaGasto(g)}</td>
               <td class="monto">${formatearMoneda(g.monto)}</td>
               <td><span class="badge badge-tarjeta">${escaparHTML(g.gastos_con_tarjeta)}</span></td>
