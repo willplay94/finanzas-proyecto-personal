@@ -9,12 +9,6 @@
 .agents/
 .opencode/
 
-# Servidor local de testing
-server.py
-
-# Prototipo de referencia (ya migrado a charts-builders.js / charts.css)
-Finanzas Personales Design System/
-
 # Temporales de testing y herramientas
 .playwright-mcp/
 supabase/.temp/
@@ -36,3 +30,7 @@ CLAUDE.md
 PLAN_ASISTENTE_HABILIDADES.md
 PLAN_AUTH_RLS.md
 PLANIFICACION.md
+
+# Documentación interna y herramientas de desarrollo (no se publican)
+/docs/
+/scripts/
