@@ -1,8 +1,10 @@
-import { useId, type ReactNode } from 'react'
+import { useId } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { CampoFiltro as Campo } from '@/components/ui/campo'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
+import { tipografia } from '@/components/ui/tipografia'
 
 import {
   SIN_TARJETA,
@@ -36,19 +38,6 @@ export type FiltrosMovimientosProps =
       onCambiar: (f: FiltrosIngresos) => void
     })
 
-const CLASE_ETIQUETA = 'text-xs font-medium text-muted-foreground'
-
-function Campo({ id, etiqueta, children }: { id: string; etiqueta: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className={CLASE_ETIQUETA}>
-        {etiqueta}
-      </label>
-      {children}
-    </div>
-  )
-}
-
 export function FiltrosMovimientos(props: FiltrosMovimientosProps) {
   const base = useId()
   const tituloId = `${base}-titulo`
@@ -57,11 +46,11 @@ export function FiltrosMovimientos(props: FiltrosMovimientosProps) {
   return (
     <section aria-labelledby={tituloId} className="flex flex-col gap-3 rounded-md border border-border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={tituloId} className="text-sm font-semibold text-foreground">
+        <h3 id={tituloId} className={tipografia.etiqueta}>
           Filtros y búsqueda
         </h3>
         {props.activos && (
-          <Button variant="outline" size="sm" onClick={props.onLimpiar} aria-label="Limpiar todos los filtros">
+          <Button variant="outline" size="sm" onClick={props.onLimpiar}>
             Limpiar filtros
           </Button>
         )}
@@ -73,8 +62,7 @@ export function FiltrosMovimientos(props: FiltrosMovimientosProps) {
             <Input
               id={id('texto')}
               type="search"
-              placeholder="Buscar gasto"
-              aria-label="Buscar gasto por nombre o categoría"
+              placeholder="Nombre o categoría"
               value={props.filtros.texto}
               onChange={(e) => props.onCambiar({ ...props.filtros, texto: e.target.value })}
             />
@@ -88,8 +76,6 @@ export function FiltrosMovimientos(props: FiltrosMovimientosProps) {
           <Campo id={id('estado')} etiqueta="Estado de pago">
             <NativeSelect
               id={id('estado')}
-              className="select-ventana-oscura"
-              aria-label="Estado de pago del gasto"
               value={props.filtros.estado}
               onChange={(e) => props.onCambiar({ ...props.filtros, estado: e.target.value as EstadoGasto })}
             >
@@ -101,8 +87,6 @@ export function FiltrosMovimientos(props: FiltrosMovimientosProps) {
           <Campo id={id('prioridad')} etiqueta="Prioridad">
             <NativeSelect
               id={id('prioridad')}
-              className="select-ventana-oscura"
-              aria-label="Filtrar por prioridad"
               value={props.filtros.prioridad}
               onChange={(e) => props.onCambiar({ ...props.filtros, prioridad: e.target.value })}
             >
@@ -117,8 +101,6 @@ export function FiltrosMovimientos(props: FiltrosMovimientosProps) {
           <Campo id={id('cuotas')} etiqueta="Cuotas">
             <NativeSelect
               id={id('cuotas')}
-              className="select-ventana-oscura"
-              aria-label="Filtrar por cuotas"
               value={props.filtros.cuotas}
               onChange={(e) => props.onCambiar({ ...props.filtros, cuotas: e.target.value as FiltroCuotas })}
             >
@@ -130,8 +112,6 @@ export function FiltrosMovimientos(props: FiltrosMovimientosProps) {
           <Campo id={id('tarjeta')} etiqueta="Tarjeta">
             <NativeSelect
               id={id('tarjeta')}
-              className="select-ventana-oscura"
-              aria-label="Filtrar por tarjeta"
               value={props.filtros.tarjeta}
               onChange={(e) => props.onCambiar({ ...props.filtros, tarjeta: e.target.value })}
             >
@@ -151,8 +131,7 @@ export function FiltrosMovimientos(props: FiltrosMovimientosProps) {
             <Input
               id={id('texto')}
               type="search"
-              placeholder="Buscar ingreso"
-              aria-label="Buscar ingreso por nombre o categoría"
+              placeholder="Nombre o categoría"
               value={props.filtros.texto}
               onChange={(e) => props.onCambiar({ ...props.filtros, texto: e.target.value })}
             />
@@ -166,8 +145,6 @@ export function FiltrosMovimientos(props: FiltrosMovimientosProps) {
           <Campo id={id('estado')} etiqueta="Estado de cobro">
             <NativeSelect
               id={id('estado')}
-              className="select-ventana-oscura"
-              aria-label="Estado de cobro del ingreso"
               value={props.filtros.estado}
               onChange={(e) => props.onCambiar({ ...props.filtros, estado: e.target.value as EstadoIngreso })}
             >
@@ -197,8 +174,6 @@ function SelectorCategoria({
     <Campo id={id} etiqueta="Categoría">
       <NativeSelect
         id={id}
-        className="select-ventana-oscura"
-        aria-label="Filtrar por categoría"
         value={valor}
         onChange={(e) => onCambiar(e.target.value)}
       >

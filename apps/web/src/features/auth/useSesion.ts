@@ -7,13 +7,11 @@ import { supabase } from '@/lib/supabase'
 // como en el legacy. Sin tokens guardados por cuenta propia.
 export function useSesion(): { sesion: Session | null; cargando: boolean } {
   const [sesion, setSesion] = useState<Session | null>(null)
-  const [cargando, setCargando] = useState(true)
+  // Sin cliente configurado no hay nada que esperar: se inicia ya sin carga.
+  const [cargando, setCargando] = useState(supabase !== null)
 
   useEffect(() => {
-    if (!supabase) {
-      setCargando(false)
-      return
-    }
+    if (!supabase) return
     let activa = true
     void supabase.auth.getSession().then(({ data }) => {
       if (!activa) return

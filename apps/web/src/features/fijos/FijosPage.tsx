@@ -2,11 +2,16 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Pencil, Trash2, TriangleAlert } from 'lucide-react'
 
+import { useAviso } from '@/components/ui/use-aviso'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useConfirmacion } from '@/components/ui/use-confirmacion'
+import { DialogFormulario } from '@/components/ui/dialog-formulario'
 import { NativeSelect } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { tipografia } from '@/components/ui/tipografia'
+import { TituloPagina } from '@/components/ui/titulos'
 import {
   categoriasUnicasOrdenadas,
   ordenarPorMontoDesc,
@@ -51,8 +56,8 @@ export function FijosPage({ sesion }: { sesion: Session }) {
   const [filtroIngreso, setFiltroIngreso] = useState('')
   const [formGasto, setFormGasto] = useState<GastoFijoConfig | 'nuevo' | null>(null)
   const [formIngreso, setFormIngreso] = useState<IngresoFijoConfig | 'nuevo' | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [aviso, setAviso] = useState<string | null>(null)
+  const aviso = useAviso()
+  const confirmar = useConfirmacion()
   const [cargando, setCargando] = useState(true)
 
   const recargar = useCallback(async () => {
@@ -79,7 +84,7 @@ export function FijosPage({ sesion }: { sesion: Session }) {
       try {
         await recargar()
       } catch (err) {
-        if (activa) setError(err instanceof Error ? err.message : String(err))
+        if (activa) aviso.error(err instanceof Error ? err.message : String(err))
       } finally {
         if (activa) setCargando(false)
       }
@@ -87,31 +92,39 @@ export function FijosPage({ sesion }: { sesion: Session }) {
     return () => {
       activa = false
     }
-  }, [recargar])
+  }, [recargar, aviso])
 
   async function alEliminarGasto(g: GastoFijoConfig) {
-    if (!window.confirm('Eliminar este gasto fijo?')) return
-    setError(null)
-    setAviso(null)
+    const ok = await confirmar({
+      titulo: `¿Eliminar el gasto fijo «${g.nombre}»?`,
+      descripcion: 'Dejará de duplicarse cada mes. Esta acción no se puede deshacer.',
+      textoConfirmar: 'Eliminar',
+      destructivo: true,
+    })
+    if (!ok) return
     try {
       await eliminarGastoFijo(requerirSupabase(), g.id)
-      setAviso('Gasto fijo eliminado')
+      aviso.exito('Gasto fijo eliminado')
       await recargar()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      aviso.error(err instanceof Error ? err.message : String(err))
     }
   }
 
   async function alEliminarIngreso(i: IngresoFijoConfig) {
-    if (!window.confirm('Eliminar este ingreso fijo?')) return
-    setError(null)
-    setAviso(null)
+    const ok = await confirmar({
+      titulo: `¿Eliminar el ingreso fijo «${i.nombre}»?`,
+      descripcion: 'Dejará de duplicarse cada mes. Esta acción no se puede deshacer.',
+      textoConfirmar: 'Eliminar',
+      destructivo: true,
+    })
+    if (!ok) return
     try {
       await eliminarIngresoFijo(requerirSupabase(), i.id)
-      setAviso('Ingreso fijo eliminado')
+      aviso.exito('Ingreso fijo eliminado')
       await recargar()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      aviso.error(err instanceof Error ? err.message : String(err))
     }
   }
 
@@ -126,27 +139,16 @@ export function FijosPage({ sesion }: { sesion: Session }) {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <header>
-        <h1 className="text-2xl font-semibold">Elementos fijos</h1>
+        <TituloPagina>Elementos fijos</TituloPagina>
         <p className="mt-1 text-muted-foreground">
           Lo configurado aquí se duplica automáticamente cada mes al crear el período.
         </p>
       </header>
 
-      {error !== null && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      {aviso !== null && (
-        <p role="status" className="text-sm text-success">
-          {aviso}
-        </p>
-      )}
-
       {pendientes.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               <TriangleAlert className="size-4" aria-hidden /> Planes anuales pendientes
             </CardTitle>
             <CardDescription>
@@ -171,8 +173,8 @@ export function FijosPage({ sesion }: { sesion: Session }) {
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle className="text-base">Gastos fijos</CardTitle>
-            <Button onClick={() => setFormGasto('nuevo')}>+ Nuevo Gasto Fijo</Button>
+            <CardTitle>Gastos fijos</CardTitle>
+            <Button onClick={() => setFormGasto('nuevo')}>+ Nuevo gasto fijo</Button>
           </div>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -182,7 +184,7 @@ export function FijosPage({ sesion }: { sesion: Session }) {
             value={filtroGasto}
             onChange={(e) => setFiltroGasto(e.target.value)}
           >
-            <option value="">Todas las categorias</option>
+            <option value="">Todas las categorías</option>
             {categoriasUnicasOrdenadas(gastos.map((g) => g.tipo_de_gasto)).map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -190,22 +192,26 @@ export function FijosPage({ sesion }: { sesion: Session }) {
             ))}
           </NativeSelect>
 
-          {formGasto !== null && (
-            <GastoFijoForm
-              key={formGasto === 'nuevo' ? 'nuevo' : formGasto.id}
-              userId={userId}
-              inicial={formGasto === 'nuevo' ? null : formGasto}
-              categorias={catsGasto}
-              tarjetas={tarjetas}
-              onCancelar={() => setFormGasto(null)}
-              onGuardado={async (msg) => {
-                setFormGasto(null)
-                setAviso(msg)
-                setError(null)
-                await recargar()
-              }}
-            />
-          )}
+          <DialogFormulario
+            abierto={formGasto !== null}
+            titulo={formGasto === 'nuevo' || formGasto === null ? 'Nuevo gasto fijo' : 'Editar gasto fijo'}
+            onCerrar={() => setFormGasto(null)}
+          >
+            {formGasto !== null && (
+              <GastoFijoForm
+                key={formGasto === 'nuevo' ? 'nuevo' : formGasto.id}
+                userId={userId}
+                inicial={formGasto === 'nuevo' ? null : formGasto}
+                categorias={catsGasto}
+                tarjetas={tarjetas}
+                onGuardado={async (msg) => {
+                  setFormGasto(null)
+                  aviso.exito(msg)
+                  await recargar()
+                }}
+              />
+            )}
+          </DialogFormulario>
 
           {gastosFiltrados.length === 0 && pendientes.length === 0 ? (
             <p className="text-sm text-muted-foreground">No hay gastos fijos configurados</p>
@@ -215,7 +221,7 @@ export function FijosPage({ sesion }: { sesion: Session }) {
                 <TableRow>
                   <TableHead>Nombre</TableHead>
                   <TableHead>Monto</TableHead>
-                  <TableHead>Categoria</TableHead>
+                  <TableHead>Categoría</TableHead>
                   <TableHead>Tarjeta</TableHead>
                   <TableHead>Cuotas</TableHead>
                   <TableHead>Prioridad</TableHead>
@@ -247,6 +253,7 @@ export function FijosPage({ sesion }: { sesion: Session }) {
                           variant="ghost"
                           size="icon"
                           title="Editar"
+                          aria-label={`Editar ${g.nombre}`}
                           onClick={() => setFormGasto(g)}
                         >
                           <Pencil aria-hidden />
@@ -255,6 +262,7 @@ export function FijosPage({ sesion }: { sesion: Session }) {
                           variant="ghost"
                           size="icon"
                           title="Eliminar"
+                          aria-label={`Eliminar ${g.nombre}`}
                           onClick={() => void alEliminarGasto(g)}
                         >
                           <Trash2 aria-hidden />
@@ -286,14 +294,13 @@ export function FijosPage({ sesion }: { sesion: Session }) {
               </TableBody>
             </Table>
           )}
-          <p className="text-sm">
-            <span className="text-muted-foreground">Total: </span>
-            <span className="font-mono font-medium">
+          <p className="flex flex-wrap items-baseline justify-end gap-x-2">
+            <span className={tipografia.etiqueta}>Total</span>
+            <span className={tipografia.cifraTotal}>
               {formatearMoneda(totalMontos(gastosFiltrados))}
             </span>
             {totalPendiente > 0 && (
-              <span className="text-muted-foreground">
-                {' '}
+              <span className="text-sm text-muted-foreground">
                 + {formatearMoneda(totalPendiente)} pendiente
               </span>
             )}
@@ -304,8 +311,8 @@ export function FijosPage({ sesion }: { sesion: Session }) {
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle className="text-base">Ingresos fijos</CardTitle>
-            <Button onClick={() => setFormIngreso('nuevo')}>+ Nuevo Ingreso Fijo</Button>
+            <CardTitle>Ingresos fijos</CardTitle>
+            <Button onClick={() => setFormIngreso('nuevo')}>+ Nuevo ingreso fijo</Button>
           </div>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -315,7 +322,7 @@ export function FijosPage({ sesion }: { sesion: Session }) {
             value={filtroIngreso}
             onChange={(e) => setFiltroIngreso(e.target.value)}
           >
-            <option value="">Todas las categorias</option>
+            <option value="">Todas las categorías</option>
             {categoriasUnicasOrdenadas(ingresos.map((i) => i.tipo_de_ingreso)).map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -323,21 +330,25 @@ export function FijosPage({ sesion }: { sesion: Session }) {
             ))}
           </NativeSelect>
 
-          {formIngreso !== null && (
-            <IngresoFijoForm
-              key={formIngreso === 'nuevo' ? 'nuevo' : formIngreso.id}
-              userId={userId}
-              inicial={formIngreso === 'nuevo' ? null : formIngreso}
-              categorias={catsIngreso}
-              onCancelar={() => setFormIngreso(null)}
-              onGuardado={async (msg) => {
-                setFormIngreso(null)
-                setAviso(msg)
-                setError(null)
-                await recargar()
-              }}
-            />
-          )}
+          <DialogFormulario
+            abierto={formIngreso !== null}
+            titulo={formIngreso === 'nuevo' || formIngreso === null ? 'Nuevo ingreso fijo' : 'Editar ingreso fijo'}
+            onCerrar={() => setFormIngreso(null)}
+          >
+            {formIngreso !== null && (
+              <IngresoFijoForm
+                key={formIngreso === 'nuevo' ? 'nuevo' : formIngreso.id}
+                userId={userId}
+                inicial={formIngreso === 'nuevo' ? null : formIngreso}
+                categorias={catsIngreso}
+                onGuardado={async (msg) => {
+                  setFormIngreso(null)
+                  aviso.exito(msg)
+                  await recargar()
+                }}
+              />
+            )}
+          </DialogFormulario>
 
           {ingresosFiltrados.length === 0 ? (
             <p className="text-sm text-muted-foreground">No hay ingresos fijos configurados</p>
@@ -347,7 +358,7 @@ export function FijosPage({ sesion }: { sesion: Session }) {
                 <TableRow>
                   <TableHead>Nombre</TableHead>
                   <TableHead>Monto</TableHead>
-                  <TableHead>Categoria</TableHead>
+                  <TableHead>Categoría</TableHead>
                   <TableHead>Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -365,6 +376,7 @@ export function FijosPage({ sesion }: { sesion: Session }) {
                           variant="ghost"
                           size="icon"
                           title="Editar"
+                          aria-label={`Editar ${i.nombre}`}
                           onClick={() => setFormIngreso(i)}
                         >
                           <Pencil aria-hidden />
@@ -373,6 +385,7 @@ export function FijosPage({ sesion }: { sesion: Session }) {
                           variant="ghost"
                           size="icon"
                           title="Eliminar"
+                          aria-label={`Eliminar ${i.nombre}`}
                           onClick={() => void alEliminarIngreso(i)}
                         >
                           <Trash2 aria-hidden />
@@ -384,9 +397,9 @@ export function FijosPage({ sesion }: { sesion: Session }) {
               </TableBody>
             </Table>
           )}
-          <p className="text-sm">
-            <span className="text-muted-foreground">Total: </span>
-            <span className="font-mono font-medium">
+          <p className="flex flex-wrap items-baseline justify-end gap-x-2">
+            <span className={tipografia.etiqueta}>Total</span>
+            <span className={tipografia.cifraTotal}>
               {formatearMoneda(totalMontos(ingresosFiltrados))}
             </span>
           </p>

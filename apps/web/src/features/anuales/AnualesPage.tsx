@@ -2,10 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Pencil, Trash2 } from 'lucide-react'
 
+import { useAviso } from '@/components/ui/use-aviso'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useConfirmacion } from '@/components/ui/use-confirmacion'
+import { DialogFormulario } from '@/components/ui/dialog-formulario'
 import { Progress } from '@/components/ui/progress'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { tipografia } from '@/components/ui/tipografia'
+import { Cifra, Etiqueta, TituloPagina } from '@/components/ui/titulos'
 import { formatearFecha } from '@/lib/fechas'
 import { progresoAnual, resumenAnuales } from '@/lib/finanzas/anuales'
 import {
@@ -29,8 +34,8 @@ export function AnualesPage({ sesion }: { sesion: Session }) {
   const [datos, setDatos] = useState<DatosAnuales | null>(null)
   const [form, setForm] = useState<GastoAnual | 'nuevo' | null>(null)
   const [verPlan, setVerPlan] = useState<ReadonlySet<string>>(new Set())
-  const [error, setError] = useState<string | null>(null)
-  const [aviso, setAviso] = useState<string | null>(null)
+  const aviso = useAviso()
+  const confirmar = useConfirmacion()
   const [cargando, setCargando] = useState(true)
 
   const recargar = useCallback(async () => {
@@ -44,7 +49,7 @@ export function AnualesPage({ sesion }: { sesion: Session }) {
         await asegurarCategoriaAnual(requerirSupabase(), userId)
         if (activa) await recargar()
       } catch (err) {
-        if (activa) setError(err instanceof Error ? err.message : String(err))
+        if (activa) aviso.error(err instanceof Error ? err.message : String(err))
       } finally {
         if (activa) setCargando(false)
       }
@@ -52,21 +57,22 @@ export function AnualesPage({ sesion }: { sesion: Session }) {
     return () => {
       activa = false
     }
-  }, [userId, recargar])
+  }, [userId, recargar, aviso])
 
   async function alEliminar(g: GastoAnual) {
-    const ok = window.confirm(
-      `Eliminar "${g.nombre}"? Se borrarán también los gastos fijos generados por su plan.`,
-    )
+    const ok = await confirmar({
+      titulo: `¿Eliminar «${g.nombre}»?`,
+      descripcion: 'Se borrarán también los gastos fijos generados por su plan. Esta acción no se puede deshacer.',
+      textoConfirmar: 'Eliminar',
+      destructivo: true,
+    })
     if (!ok) return
-    setError(null)
-    setAviso(null)
     try {
       await eliminarGastoAnual(requerirSupabase(), g.id)
-      setAviso('Gasto anual eliminado')
+      aviso.exito('Gasto anual eliminado')
       await recargar()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      aviso.error(err instanceof Error ? err.message : String(err))
     }
   }
 
@@ -88,7 +94,7 @@ export function AnualesPage({ sesion }: { sesion: Session }) {
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Gastos anuales</h1>
+          <TituloPagina>Gastos anuales</TituloPagina>
           <p className="mt-1 text-muted-foreground">
             Gastos grandes pagados por cuotas: cada cuota entra como gasto fijo en su mes.
           </p>
@@ -96,65 +102,60 @@ export function AnualesPage({ sesion }: { sesion: Session }) {
         <Button onClick={() => setForm('nuevo')}>+ Nuevo gasto anual</Button>
       </header>
 
-      {error !== null && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      {aviso !== null && (
-        <p role="status" className="text-sm text-success">
-          {aviso}
-        </p>
-      )}
-
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardDescription>Gastos anuales · Total {formatearMoneda(resumen.totalMonto)}</CardDescription>
-            <CardTitle className="text-xl">{resumen.cantidad}</CardTitle>
+            <Etiqueta>Gastos anuales · Total {formatearMoneda(resumen.totalMonto)}</Etiqueta>
+            <Cifra>{resumen.cantidad}</Cifra>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader>
-            <CardDescription>Pagado</CardDescription>
-            <CardTitle className="font-mono text-xl">{formatearMoneda(resumen.totalPagado)}</CardTitle>
+            <Etiqueta>Pagado</Etiqueta>
+            <Cifra>{formatearMoneda(resumen.totalPagado)}</Cifra>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader>
-            <CardDescription>Pendiente</CardDescription>
-            <CardTitle className="font-mono text-xl">{formatearMoneda(resumen.pendiente)}</CardTitle>
+            <Etiqueta>Pendiente</Etiqueta>
+            <Cifra>{formatearMoneda(resumen.pendiente)}</Cifra>
           </CardHeader>
         </Card>
       </div>
 
-      {form !== null && (
-        <AnualForm
-          key={form === 'nuevo' ? 'nuevo' : form.id}
-          userId={userId}
-          inicial={form === 'nuevo' ? null : form}
-          planInicial={
-            form === 'nuevo'
-              ? []
-              : (datos.planesPorAnual.get(form.id) ?? []).map((p) => ({
-                  mes_periodo: p.mes_periodo,
-                  anio_periodo: p.anio_periodo,
-                  monto: p.monto,
-                }))
-          }
-          tieneVinculados={
-            form !== 'nuevo' && (datos.vinculadosPorAnual.get(form.id)?.length ?? 0) > 0
-          }
-          onCancelar={() => setForm(null)}
-          onGuardado={async () => {
-            setForm(null)
-            setAviso('Gasto anual guardado')
-            setError(null)
-            await recargar()
-          }}
-        />
-      )}
+      <DialogFormulario
+        abierto={form !== null}
+        titulo={form === null || form === 'nuevo' ? 'Nuevo gasto anual' : 'Editar gasto anual'}
+        onCerrar={() => setForm(null)}
+        className="w-[min(48rem,calc(100vw-2rem))]"
+      >
+        {form !== null && (
+          <AnualForm
+            key={form === 'nuevo' ? 'nuevo' : form.id}
+            userId={userId}
+            inicial={form === 'nuevo' ? null : form}
+            planInicial={
+              form === 'nuevo'
+                ? []
+                : (datos.planesPorAnual.get(form.id) ?? []).map((p) => ({
+                    mes_periodo: p.mes_periodo,
+                    anio_periodo: p.anio_periodo,
+                    monto: p.monto,
+                  }))
+            }
+            tieneVinculados={
+              form !== 'nuevo' && (datos.vinculadosPorAnual.get(form.id)?.length ?? 0) > 0
+            }
+            onGuardado={async () => {
+              setForm(null)
+              aviso.exito('Gasto anual guardado')
+              await recargar()
+            }}
+          />
+        )}
+      </DialogFormulario>
 
+      <h2 className="sr-only">Tus gastos anuales</h2>
       {datos.anuales.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Aún no tienes gastos anuales. Crea el primero con el botón de arriba.
@@ -170,7 +171,7 @@ export function AnualesPage({ sesion }: { sesion: Session }) {
                 <CardHeader>
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <CardTitle className="text-base">{g.nombre}</CardTitle>
+                      <CardTitle nivel={3}>{g.nombre}</CardTitle>
                       {g.fecha_vencimiento && (
                         <CardDescription>
                           Vence: {formatearFecha(g.fecha_vencimiento)}
@@ -178,13 +179,14 @@ export function AnualesPage({ sesion }: { sesion: Session }) {
                       )}
                     </div>
                     <span className="flex gap-1">
-                      <Button variant="ghost" size="icon" title="Editar" onClick={() => setForm(g)}>
+                      <Button variant="ghost" size="icon" title="Editar" aria-label={`Editar ${g.nombre}`} onClick={() => setForm(g)}>
                         <Pencil aria-hidden />
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon"
                         title="Eliminar"
+                        aria-label={`Eliminar ${g.nombre}`}
                         onClick={() => void alEliminar(g)}
                       >
                         <Trash2 aria-hidden />
@@ -236,7 +238,7 @@ export function AnualesPage({ sesion }: { sesion: Session }) {
                             ))}
                             <TableRow>
                               <TableCell className="font-medium">Total plan</TableCell>
-                              <TableCell className="font-mono font-medium">
+                              <TableCell className={tipografia.cifraGrupo}>
                                 {formatearMoneda(progreso.sumaPlan)}
                               </TableCell>
                             </TableRow>

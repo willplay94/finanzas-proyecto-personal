@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Campo } from '@/components/ui/campo'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
+import { useAviso } from '@/components/ui/use-aviso'
+import { useModalFormulario } from '@/components/ui/use-modal-formulario'
 import { montoPorCuota, parsearCuotas } from '@/lib/finanzas/cuotas'
+import { mensajeConfigNoRegistrada } from '@/lib/finanzas/fijos'
 import {
   periodoParaGasto,
   prepararGastoParaGuardar,
@@ -17,7 +20,9 @@ import {
   actualizarIngreso,
   crearGasto,
   crearIngreso,
+  ErrorGuardado,
   type ContextoMovimientos,
+  type MesIncompleto,
 } from '@/lib/finanzas/movimientos-servicio'
 import { nombreMes } from '@/lib/finanzas/periodo'
 import type { GastoMes, IngresoMes } from '@/lib/finanzas/resumen'
@@ -25,9 +30,13 @@ import type { Categoria, Tarjeta } from '@/lib/finanzas/tipos'
 import { formatearMoneda } from '@/lib/moneda'
 import { requerirSupabase } from '@/lib/supabase'
 
-// Formularios de gasto e ingreso del dashboard: mismos campos,
-// vista previa del periodo asignado y del monto por cuota, y la
-// confirmacion de crear el mes si un gasto con tarjeta cae en uno nuevo.
+import { useConfirmarCrearMes } from './useConfirmarCrearMes.tsx'
+
+// Formularios de gasto e ingreso del dashboard (siempre dentro de un
+// <DialogFormulario>, que pone el título): mismos campos, vista previa del período
+// asignado y del monto por cuota, y la confirmación de crear el mes si el movimiento cae
+// en uno que no existe (crear o editar, con o sin tarjeta). Cancelar pregunta
+// «¿Descartar los cambios?» si hubo cambios.
 
 function fechaHoy(): string {
   const hoy = new Date()
@@ -36,26 +45,30 @@ function fechaHoy(): string {
   return `${hoy.getFullYear()}-${m}-${d}`
 }
 
+async function esperarRefresco(onFallo: (() => Promise<void>) | undefined): Promise<void> {
+  try {
+    await onFallo?.()
+  } catch {
+    /* el error original ya está a la vista */
+  }
+}
+
 interface PropsGasto {
   ctx: ContextoMovimientos
   inicial: GastoMes | null
   categorias: Categoria[]
   tarjetas: Tarjeta[]
-  onCancelar: () => void
   onGuardado: (mensaje: string) => Promise<void>
-  /** Dentro de un Dialog: sin Card ni cabecera (el título lo pone el diálogo). */
-  enDialogo?: boolean
+  /**
+   * Avisos que el usuario debe leer (otra compra con el mismo nombre, fijos repetidos,
+   * mes creado a medias). Se llama también si el guardado falla tras crear el mes.
+   */
+  onAvisosMes: (avisos: string[], mesIncompleto: MesIncompleto | null) => void
+  /** Se espera antes de permitir un reintento tras un fallo (p. ej. refrescar la lista de períodos). */
+  onFallo?: () => Promise<void>
 }
 
-export function GastoForm({
-  ctx,
-  inicial,
-  categorias,
-  tarjetas,
-  onCancelar,
-  onGuardado,
-  enDialogo = false,
-}: PropsGasto) {
+export function GastoForm({ ctx, inicial, categorias, tarjetas, onGuardado, onAvisosMes, onFallo }: PropsGasto) {
   const [nombre, setNombre] = useState(inicial?.nombre ?? '')
   const [monto, setMonto] = useState(inicial ? String(inicial.monto) : '')
   const [categoria, setCategoria] = useState(inicial?.tipo_de_gasto ?? categorias[0]?.nombre ?? '')
@@ -66,6 +79,10 @@ export function GastoForm({
   const [fecha, setFecha] = useState(inicial?.fecha_gasto ?? fechaHoy())
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const [nota, setNota] = useState<string | null>(null)
+  const confirmarCrearMes = useConfirmarCrearMes(ctx.periodos)
+  const aviso = useAviso()
+  const { cancelar, alCambiar } = useModalFormulario(guardando)
 
   const datosBase: GastoDatos = {
     nombre,
@@ -81,6 +98,12 @@ export function GastoForm({
   const cuota = parsearCuotas(cuotas)
   const mostrarPreviewCuota = !inicial && cuota !== null && Number(monto) > 0
 
+  // No es un error: el formulario sigue abierto y no se guardó nada.
+  function avisarCancelado() {
+    setNota('No se creó el mes, así que no se guardó nada. Puedes cambiar la fecha o la tarjeta.')
+    setGuardando(false)
+  }
+
   async function alEnviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (guardando) return
@@ -91,36 +114,45 @@ export function GastoForm({
     }
     setGuardando(true)
     setError(null)
+    setNota(null)
     try {
       const db = requerirSupabase()
       if (inicial) {
-        await actualizarGasto(db, ctx, inicial.id, preparado.datos)
-        await onGuardado('Gasto actualizado')
-      } else {
-        const resultado = await crearGasto(db, ctx, preparado.datos, (anio, mes) =>
-          window.confirm(
-            `Este gasto con tarjeta se asigna a ${nombreMes(mes)} ${anio}, que aun no existe. ¿Deseas crear el nuevo mes?`,
-          ),
-        )
-        if (resultado.estado === 'cancelado') {
-          setError('Gasto cancelado')
-          setGuardando(false)
+        const r = await actualizarGasto(db, ctx, inicial.id, preparado.datos, confirmarCrearMes)
+        if (r.estado === 'cancelado') {
+          avisarCancelado()
           return
         }
-        await onGuardado(
-          resultado.avisoConfig
-            ? 'Gasto creado (no se pudo registrar en los fijos para las cuotas)'
-            : 'Gasto creado',
-        )
+        onAvisosMes(r.avisos, r.mesIncompleto)
+        await onGuardado('Gasto actualizado')
+      } else {
+        const resultado = await crearGasto(db, ctx, preparado.datos, confirmarCrearMes)
+        if (resultado.estado === 'cancelado') {
+          avisarCancelado()
+          return
+        }
+        onAvisosMes(resultado.avisos, resultado.mesIncompleto)
+        // El gasto sí se guardó, pero sin su configuración las cuotas siguientes no se
+        // generarán solas: es una deuda que no puede quedar en un aviso que desaparece.
+        if (resultado.avisoConfig) {
+          aviso.error(mensajeConfigNoRegistrada(preparado.datos.nombre, resultado.avisoConfig), { persistente: true })
+        }
+        await onGuardado('Gasto creado')
       }
     } catch (err) {
+      // Si el mes se creó antes del fallo, sus avisos (fijos repetidos, mes a medias)
+      // no deben perderse con el error.
+      if (err instanceof ErrorGuardado) onAvisosMes(err.avisos, err.mesIncompleto)
       setError(err instanceof Error ? err.message : String(err))
+      // Puede que el período se haya creado antes del fallo: se refresca la lista
+      // antes de permitir el reintento para no intentar crearlo otra vez.
+      await esperarRefresco(onFallo)
       setGuardando(false)
     }
   }
 
-  const formulario = (
-    <form onSubmit={(e) => void alEnviar(e)} className="grid gap-3 sm:grid-cols-2">
+  return (
+    <form onSubmit={(e) => void alEnviar(e)} onChange={alCambiar} className="grid gap-3 sm:grid-cols-2">
       <Campo etiqueta="Nombre *">
         <Input required value={nombre} onChange={(e) => setNombre(e.target.value)} />
       </Campo>
@@ -153,7 +185,7 @@ export function GastoForm({
         </NativeSelect>
       </Campo>
       <Campo etiqueta="Cuotas">
-        <Input placeholder="Ej: 1/6" value={cuotas} onChange={(e) => setCuotas(e.target.value)} />
+        <Input placeholder="Ej.: 1/6" value={cuotas} onChange={(e) => setCuotas(e.target.value)} />
       </Campo>
       <Campo etiqueta="Prioridad">
         <NativeSelect value={prioridad} onChange={(e) => setPrioridad(e.target.value)}>
@@ -178,13 +210,18 @@ export function GastoForm({
           </p>
         )}
       </div>
+      {nota !== null && (
+        <p role="status" className="text-sm text-muted-foreground sm:col-span-2">
+          {nota}
+        </p>
+      )}
       {error !== null && (
         <p role="alert" className="text-sm text-destructive sm:col-span-2">
           {error}
         </p>
       )}
-      <div className="flex gap-2 sm:col-span-2">
-        <Button type="button" variant="secondary" onClick={onCancelar}>
+      <div className="flex justify-end gap-2 sm:col-span-2">
+        <Button type="button" variant="secondary" disabled={guardando} onClick={cancelar}>
           Cancelar
         </Button>
         <Button type="submit" disabled={guardando}>
@@ -193,37 +230,18 @@ export function GastoForm({
       </div>
     </form>
   )
-
-  if (enDialogo) return formulario
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{inicial ? 'Editar Gasto' : 'Nuevo Gasto'}</CardTitle>
-      </CardHeader>
-      <CardContent>{formulario}</CardContent>
-    </Card>
-  )
 }
 
 interface PropsIngreso {
   ctx: ContextoMovimientos
   inicial: IngresoMes | null
   categorias: Categoria[]
-  onCancelar: () => void
   onGuardado: (mensaje: string) => Promise<void>
-  /** Dentro de un Dialog: sin Card ni cabecera (el título lo pone el diálogo). */
-  enDialogo?: boolean
+  onAvisosMes: (avisos: string[], mesIncompleto: MesIncompleto | null) => void
+  onFallo?: () => Promise<void>
 }
 
-export function IngresoForm({
-  ctx,
-  inicial,
-  categorias,
-  onCancelar,
-  onGuardado,
-  enDialogo = false,
-}: PropsIngreso) {
+export function IngresoForm({ ctx, inicial, categorias, onGuardado, onAvisosMes, onFallo }: PropsIngreso) {
   const [nombre, setNombre] = useState(inicial?.nombre ?? '')
   const [monto, setMonto] = useState(inicial ? String(inicial.monto) : '')
   const [categoria, setCategoria] = useState(inicial?.tipo_de_ingreso ?? categorias[0]?.nombre ?? '')
@@ -231,6 +249,9 @@ export function IngresoForm({
   const [fecha, setFecha] = useState(inicial?.fecha_ingreso ?? fechaHoy())
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const [nota, setNota] = useState<string | null>(null)
+  const confirmarCrearMes = useConfirmarCrearMes(ctx.periodos)
+  const { cancelar, alCambiar } = useModalFormulario(guardando)
 
   async function alEnviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -249,23 +270,30 @@ export function IngresoForm({
     }
     setGuardando(true)
     setError(null)
+    setNota(null)
     try {
       const db = requerirSupabase()
-      if (inicial) {
-        await actualizarIngreso(db, ctx, inicial.id, datos)
-        await onGuardado('Ingreso actualizado')
-      } else {
-        await crearIngreso(db, ctx, datos)
-        await onGuardado('Ingreso creado')
+      const r = inicial
+        ? await actualizarIngreso(db, ctx, inicial.id, datos, confirmarCrearMes)
+        : await crearIngreso(db, ctx, datos, confirmarCrearMes)
+      if (r.estado === 'cancelado') {
+        // No es un error: el formulario sigue abierto y no se guardó nada.
+        setNota('No se creó el mes, así que no se guardó nada. Puedes cambiar la fecha.')
+        setGuardando(false)
+        return
       }
+      onAvisosMes(r.avisos, r.mesIncompleto)
+      await onGuardado(inicial ? 'Ingreso actualizado' : 'Ingreso creado')
     } catch (err) {
+      if (err instanceof ErrorGuardado) onAvisosMes(err.avisos, err.mesIncompleto)
       setError(err instanceof Error ? err.message : String(err))
+      await esperarRefresco(onFallo)
       setGuardando(false)
     }
   }
 
-  const formulario = (
-    <form onSubmit={(e) => void alEnviar(e)} className="grid gap-3 sm:grid-cols-2">
+  return (
+    <form onSubmit={(e) => void alEnviar(e)} onChange={alCambiar} className="grid gap-3 sm:grid-cols-2">
       <Campo etiqueta="Nombre *">
         <Input required value={nombre} onChange={(e) => setNombre(e.target.value)} />
       </Campo>
@@ -290,13 +318,18 @@ export function IngresoForm({
       <Campo etiqueta="Fecha *">
         <Input type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} />
       </Campo>
+      {nota !== null && (
+        <p role="status" className="text-sm text-muted-foreground sm:col-span-2">
+          {nota}
+        </p>
+      )}
       {error !== null && (
         <p role="alert" className="text-sm text-destructive sm:col-span-2">
           {error}
         </p>
       )}
-      <div className="flex gap-2 sm:col-span-2">
-        <Button type="button" variant="secondary" onClick={onCancelar}>
+      <div className="flex justify-end gap-2 sm:col-span-2">
+        <Button type="button" variant="secondary" disabled={guardando} onClick={cancelar}>
           Cancelar
         </Button>
         <Button type="submit" disabled={guardando}>
@@ -304,25 +337,5 @@ export function IngresoForm({
         </Button>
       </div>
     </form>
-  )
-
-  if (enDialogo) return formulario
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{inicial ? 'Editar Ingreso' : 'Nuevo Ingreso'}</CardTitle>
-      </CardHeader>
-      <CardContent>{formulario}</CardContent>
-    </Card>
-  )
-}
-
-function Campo({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1.5 text-sm">
-      <span className="font-medium">{etiqueta}</span>
-      {children}
-    </label>
   )
 }

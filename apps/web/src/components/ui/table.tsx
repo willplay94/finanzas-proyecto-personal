@@ -2,6 +2,8 @@ import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
+import { tipografia } from './tipografia'
+
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
     <div className="relative w-full overflow-x-auto">
@@ -35,7 +37,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
   ({ className, ...props }, ref) => (
     <tr
       ref={ref}
-      className={cn('transition-colors hover:bg-muted/50', className)}
+      className={cn('transition-colors motion-reduce:transition-none hover:bg-muted/50', className)}
       {...props}
     />
   ),
@@ -49,7 +51,8 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'h-10 px-3 text-left align-middle font-medium text-muted-foreground',
+      'h-10 px-3 text-left align-middle',
+      tipografia.etiqueta,
       className,
     )}
     {...props}

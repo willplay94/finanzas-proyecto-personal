@@ -1,32 +1,39 @@
-# React + TypeScript + Vite
+# Finanzas Personales: app web (`apps/web/`)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Frontend de la aplicación en TypeScript estricto, React, Vite, Tailwind CSS 4 y componentes estilo shadcn/ui. Consume Supabase (Auth y PostgreSQL con RLS) a través de un único cliente, `src/lib/supabase.ts`.
 
-Currently, two official plugins are available:
+## Requisitos
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js con npm.
+- Un proyecto de Supabase con su URL y su clave pública (`anon`).
 
-## React Compiler
+## Comandos
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+cp .env.example .env.local   # completar VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY
+npm run dev                  # servidor de desarrollo de Vite
+npm test                     # pruebas de caracterización del núcleo
+npm run lint                 # oxlint
+npm run build                # tsc en modo estricto y build de producción
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Estructura de `src/`
+
+- `components/ui/`: sistema de diseño. Primitivas reutilizables (botón, tarjeta, diálogo, tabla, avisos, etc.).
+- `components/layout/`: estructura de la aplicación, navegación y tema.
+- `features/`: pantallas (dashboard, fijos, tarjetas, deuda, anuales, analytics, ajustes, usuarios, sistema de diseño, auth).
+- `lib/finanzas/`: lógica financiera pura y servicios de datos.
+- `index.css`: tokens de diseño «Obsidian + Azul».
+
+## Reglas del sistema de diseño
+
+- Usa solo los tokens de `src/index.css`. No hay colores hardcodeados ni clases de paleta arbitrarias.
+- Compón las pantallas desde `components/ui/`. Lo específico de una pantalla va en `features/<pantalla>/`.
+- Los formularios se abren en un modal.
+- No uses `window.confirm`. Usa las confirmaciones propias de `components/ui/`.
+- La lógica financiera no va en la interfaz.
+
+## Pruebas
+
+`npm test` ejecuta `node --test` sobre los archivos de prueba listados en `package.json`. Las pruebas de caracterización viven junto al código (`*.test.ts`) en `src/lib/` y `src/features/`. Al añadir lógica financiera, añade su prueba en el mismo directorio y regístrala en el script `test`.

@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 
+import { Aviso } from '@/components/ui/aviso'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { tipografia } from '@/components/ui/tipografia'
+import { Cifra, Etiqueta, TituloPagina, TituloSeccion } from '@/components/ui/titulos'
 import {
   costoAnualSuscripcion,
   progresoDeuda,
@@ -43,11 +46,7 @@ export function DeudaPage({ sesion }: { sesion: Session }) {
 
   if (cargando) return <p className="text-muted-foreground">Cargando deudas y suscripciones…</p>
   if (error !== null) {
-    return (
-      <p role="alert" className="text-sm text-destructive">
-        {error}
-      </p>
-    )
+    return <Aviso variante="error">{error}</Aviso>
   }
   if (!vista) return null
 
@@ -56,7 +55,7 @@ export function DeudaPage({ sesion }: { sesion: Session }) {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <header>
-        <h1 className="text-2xl font-semibold">Control de suscripciones y deuda</h1>
+        <TituloPagina>Control de suscripciones y deuda</TituloPagina>
         <p className="mt-1 text-muted-foreground">
           Tus cuotas activas y cuánto te cuestan las suscripciones al mes y al año.
         </p>
@@ -65,8 +64,8 @@ export function DeudaPage({ sesion }: { sesion: Session }) {
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardDescription>Deudas activas</CardDescription>
-            <CardTitle className="text-xl">{resumen.cantidadDeudas}</CardTitle>
+            <Etiqueta>Deudas activas</Etiqueta>
+            <Cifra>{resumen.cantidadDeudas}</Cifra>
             <CardDescription>
               Pendiente: {formatearMoneda(resumen.pendienteDeudas)}
             </CardDescription>
@@ -74,8 +73,8 @@ export function DeudaPage({ sesion }: { sesion: Session }) {
         </Card>
         <Card>
           <CardHeader>
-            <CardDescription>Suscripciones</CardDescription>
-            <CardTitle className="text-xl">{resumen.cantidadSuscripciones}</CardTitle>
+            <Etiqueta>Suscripciones</Etiqueta>
+            <Cifra>{resumen.cantidadSuscripciones}</Cifra>
             <CardDescription>
               Mensual: {formatearMoneda(resumen.mensualSuscripciones)}
             </CardDescription>
@@ -83,16 +82,14 @@ export function DeudaPage({ sesion }: { sesion: Session }) {
         </Card>
         <Card>
           <CardHeader>
-            <CardDescription>Anual proyectado</CardDescription>
-            <CardTitle className="font-mono text-xl">
-              {formatearMoneda(resumen.anualSuscripciones)}
-            </CardTitle>
+            <Etiqueta>Anual proyectado</Etiqueta>
+            <Cifra>{formatearMoneda(resumen.anualSuscripciones)}</Cifra>
           </CardHeader>
         </Card>
       </div>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">Deudas activas</h2>
+        <TituloSeccion>Deudas activas</TituloSeccion>
         {vista.deudas.length === 0 ? (
           <p className="text-sm text-muted-foreground">No tienes deudas activas con cuotas.</p>
         ) : (
@@ -105,7 +102,7 @@ export function DeudaPage({ sesion }: { sesion: Session }) {
                   <CardHeader>
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <CardTitle className="text-base">{d.nombre}</CardTitle>
+                        <CardTitle nivel={3}>{d.nombre}</CardTitle>
                         {d.tipo_de_gasto && <CardDescription>{d.tipo_de_gasto}</CardDescription>}
                       </div>
                       <span className="flex gap-1.5">
@@ -137,10 +134,10 @@ export function DeudaPage({ sesion }: { sesion: Session }) {
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">Suscripciones</h2>
+        <TituloSeccion>Suscripciones</TituloSeccion>
         {vista.suscripciones.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No tienes suscripciones registradas. Agrega un gasto fijo con la categoria
+            No tienes suscripciones registradas. Agrega un gasto fijo con la categoría
             «Suscripciones».
           </p>
         ) : (
@@ -149,7 +146,7 @@ export function DeudaPage({ sesion }: { sesion: Session }) {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Suscripcion</TableHead>
+                    <TableHead>Suscripción</TableHead>
                     <TableHead>Tarjeta</TableHead>
                     <TableHead>Mensual</TableHead>
                     <TableHead>Anual proyectado</TableHead>
@@ -170,10 +167,10 @@ export function DeudaPage({ sesion }: { sesion: Session }) {
                     <TableCell colSpan={2} className="font-medium">
                       Total
                     </TableCell>
-                    <TableCell className="font-mono font-medium">
+                    <TableCell className={tipografia.cifraTotal}>
                       {formatearMoneda(resumen.mensualSuscripciones)}
                     </TableCell>
-                    <TableCell className="font-mono font-medium">
+                    <TableCell className={tipografia.cifraTotal}>
                       {formatearMoneda(resumen.anualSuscripciones)}
                     </TableCell>
                   </TableRow>

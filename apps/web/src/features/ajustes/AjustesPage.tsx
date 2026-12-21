@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 
+import { useTema } from '@/components/layout/useTema.ts'
+import { useAviso } from '@/components/ui/use-aviso'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { TituloPagina } from '@/components/ui/titulos'
 import {
   nombreMostrado,
   validarCambioContrasena,
   validarNombreUsuario,
 } from '@/lib/finanzas/categorias'
 import { cargarDatosCategorias, type DatosCategorias } from '@/lib/finanzas/categorias-servicio'
-import { aplicarTema, leerModoOscuro } from '@/lib/tema'
 import { requerirSupabase } from '@/lib/supabase'
 import { actualizarNombre, cambiarContrasena } from '@/features/auth/cuenta-servicio'
 
@@ -24,10 +26,9 @@ export function AjustesPage({ sesion }: { sesion: Session }) {
   const userId = sesion.user.id
   const email = sesion.user.email ?? ''
   const [datos, setDatos] = useState<DatosCategorias | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [aviso, setAviso] = useState<string | null>(null)
+  const aviso = useAviso()
   const [cargando, setCargando] = useState(true)
-  const [oscuro, setOscuro] = useState<boolean>(() => leerModoOscuro())
+  const { oscuro, cambiarTema } = useTema()
 
   const metadata = sesion.user.user_metadata as { nombre?: unknown }
   const [nombreActual, setNombreActual] = useState<string>(() =>
@@ -47,7 +48,7 @@ export function AjustesPage({ sesion }: { sesion: Session }) {
         const d = await cargarDatosCategorias(requerirSupabase(), userId)
         if (activa) setDatos(d)
       } catch (err) {
-        if (activa) setError(err instanceof Error ? err.message : String(err))
+        if (activa) aviso.error(err instanceof Error ? err.message : String(err))
       } finally {
         if (activa) setCargando(false)
       }
@@ -55,47 +56,30 @@ export function AjustesPage({ sesion }: { sesion: Session }) {
     return () => {
       activa = false
     }
-  }, [userId])
-
-  function alAlternarTema(valor: boolean) {
-    setOscuro(valor)
-    aplicarTema(valor)
-  }
+  }, [userId, aviso])
 
   async function alCambiosCategorias(mensaje: string, esError = false) {
-    if (esError) {
-      setError(mensaje)
-      setAviso(null)
-    } else {
-      setAviso(mensaje)
-      setError(null)
+    if (esError) aviso.error(mensaje)
+    else aviso.exito(mensaje)
+    try {
+      await recargar()
+    } catch (err) {
+      aviso.error(err instanceof Error ? err.message : String(err))
     }
-    await recargar()
   }
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <header>
-        <h1 className="text-2xl font-semibold">Ajustes</h1>
+        <TituloPagina>Ajustes</TituloPagina>
         <p className="mt-1 text-muted-foreground">
-          Configurá tu cuenta, preferencias y las categorías que usás en gastos e ingresos.
+          Configura tu cuenta, preferencias y las categorías que usas en gastos e ingresos.
         </p>
       </header>
 
-      {error !== null && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      {aviso !== null && (
-        <p role="status" className="text-sm text-success">
-          {aviso}
-        </p>
-      )}
-
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Perfil</CardTitle>
+          <CardTitle>Perfil</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex items-center gap-3">
@@ -125,8 +109,7 @@ export function AjustesPage({ sesion }: { sesion: Session }) {
               onGuardado={(nuevo) => {
                 setNombreActual(nuevo)
                 setEditandoNombre(false)
-                setAviso('Nombre actualizado')
-                setError(null)
+                aviso.exito('Nombre actualizado')
               }}
             />
           )}
@@ -136,8 +119,7 @@ export function AjustesPage({ sesion }: { sesion: Session }) {
               onCancelar={() => setCambiandoClave(false)}
               onGuardado={() => {
                 setCambiandoClave(false)
-                setAviso('Contrasena actualizada')
-                setError(null)
+                aviso.exito('Contraseña actualizada')
               }}
             />
           )}
@@ -146,7 +128,7 @@ export function AjustesPage({ sesion }: { sesion: Session }) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Preferencias</CardTitle>
+          <CardTitle>Preferencias</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between gap-3">
@@ -154,7 +136,7 @@ export function AjustesPage({ sesion }: { sesion: Session }) {
               <p className="font-medium">Modo oscuro</p>
               <p className="text-sm text-muted-foreground">Recomendado para esta paleta.</p>
             </div>
-            <Switch activo={oscuro} etiqueta="Modo oscuro" onCambiar={alAlternarTema} />
+            <Switch activo={oscuro} etiqueta="Modo oscuro" onCambiar={cambiarTema} />
           </div>
         </CardContent>
       </Card>
@@ -186,7 +168,7 @@ export function AjustesPage({ sesion }: { sesion: Session }) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Zona peligrosa</CardTitle>
+          <CardTitle>Zona peligrosa</CardTitle>
           <CardDescription>Estas acciones no se pueden deshacer.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -263,7 +245,7 @@ function NombreForm({
           Cancelar
         </Button>
         <Button type="submit" disabled={guardando}>
-          {guardando ? 'Guardando...' : 'Guardar'}
+          {guardando ? 'Guardando…' : 'Guardar'}
         </Button>
       </div>
     </form>
@@ -336,7 +318,7 @@ function ContrasenaForm({
           required
           autoComplete="new-password"
           minLength={6}
-          placeholder="Escribila de nuevo"
+          placeholder="Escríbela de nuevo"
           value={repetir}
           onChange={(e) => setRepetir(e.target.value)}
         />
@@ -351,7 +333,7 @@ function ContrasenaForm({
           Cancelar
         </Button>
         <Button type="submit" disabled={guardando}>
-          {guardando ? 'Cambiando...' : 'Cambiar'}
+          {guardando ? 'Cambiando…' : 'Cambiar'}
         </Button>
       </div>
     </form>

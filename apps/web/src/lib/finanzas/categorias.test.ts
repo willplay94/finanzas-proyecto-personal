@@ -46,12 +46,12 @@ test('validación de categoría: obligatoria y sin duplicados de otro id', () =>
 
 test('nombre de usuario: obligatorio y máximo 60', () => {
   assert.equal(validarNombreUsuario(''), 'Escribe tu nombre.')
-  assert.equal(validarNombreUsuario('x'.repeat(61)), 'Maximo 60 caracteres.')
+  assert.equal(validarNombreUsuario('x'.repeat(61)), 'Máximo 60 caracteres.')
   assert.equal(validarNombreUsuario('William'), null)
 })
 
 test('cambio de contraseña con el orden de validaciones actual', () => {
-  assert.equal(validarCambioContrasena('', 'nueva123', 'nueva123'), 'Escribe tu contrasena actual.')
+  assert.equal(validarCambioContrasena('', 'nueva123', 'nueva123'), 'Escribe tu contraseña actual.')
   assert.match(validarCambioContrasena('actual1', '123', '123') ?? '', /al menos 6/)
   assert.match(validarCambioContrasena('actual1', 'nueva123', 'otra123') ?? '', /no coinciden/)
   assert.match(validarCambioContrasena('igual123', 'igual123', 'igual123') ?? '', /distinta/)

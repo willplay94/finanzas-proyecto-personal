@@ -21,3 +21,12 @@ export function formatearMonedaCorta(valor: number): string {
   if (abs >= 1e3) return signo + '$' + Math.round(abs / 1e3) + 'k'
   return formatearMoneda(n)
 }
+
+// Formato de presentación de porcentajes en es-CO (coma decimal). Solo presentación:
+// no cambia ningún cálculo. `valor` ya viene en porcentaje (12,5 = 12,5 %).
+export function formatearPorcentaje(valor: number, decimales = 1): string {
+  return `${new Intl.NumberFormat('es-CO', {
+    minimumFractionDigits: decimales,
+    maximumFractionDigits: decimales,
+  }).format(valor)}%`
+}

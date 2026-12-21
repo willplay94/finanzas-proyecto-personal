@@ -1,14 +1,27 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useSyncExternalStore } from 'react'
 
-import { AppShell, type PantallaId } from '@/components/layout/AppShell'
+import { AppShell } from '@/components/layout/AppShell'
+import {
+  hashDePantalla,
+  NOMBRE_APP,
+  pantallaDeHash,
+  tituloDePantalla,
+  type PantallaId,
+} from '@/components/layout/navegacion.ts'
+import { AvisosProvider } from '@/components/ui/aviso'
+import { useAviso } from '@/components/ui/use-aviso'
+import { useCancelarConfirmaciones } from '@/components/ui/use-confirmacion'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ConfirmacionProvider } from '@/components/ui/confirmacion'
+import { cerrarSesion } from '@/features/auth/cuenta-servicio'
 import { LoginForm } from '@/features/auth/LoginForm'
 import { decidirVista } from '@/features/auth/vista'
 import { useSesion } from '@/features/auth/useSesion'
 import { Dashboard } from '@/features/dashboard/Dashboard'
+import { MesIncompletoProvider } from '@/features/dashboard/MesIncompletoProvider'
 import { esAdministrador } from '@/lib/finanzas/movimientos'
 import { aplicarTemaGuardado } from '@/lib/tema'
-import { supabaseConfigurado } from '@/lib/supabase'
+import { requerirSupabase, supabaseConfigurado } from '@/lib/supabase'
 
 // Las pantallas que no son la inicial se cargan bajo demanda para que
 // el primer paquete solo traiga login y dashboard.
@@ -33,14 +46,93 @@ const AnalyticsPage = lazy(() =>
 const UsuariosPage = lazy(() =>
   import('@/features/usuarios/UsuariosPage').then((m) => ({ default: m.UsuariosPage })),
 )
+const SistemaDisenoPage = lazy(() =>
+  import('@/features/sistema-diseno/SistemaDisenoPage').then((m) => ({
+    default: m.SistemaDisenoPage,
+  })),
+)
+
+// La pantalla activa vive en location.hash (#/fijos): recargar la conserva y
+// Atrás/Adelante funcionan. El hash se trata como un store externo.
+function suscribirHash(aviso: () => void) {
+  window.addEventListener('hashchange', aviso)
+  return () => window.removeEventListener('hashchange', aviso)
+}
+
+function leerHash() {
+  return window.location.hash
+}
+
+// replaceState no dispara `hashchange`: se emite a mano para refrescar el store.
+function reemplazarHash(hash: string) {
+  const url = `${window.location.pathname}${window.location.search}${hash}`
+  window.history.replaceState(null, '', url)
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
+}
 
 export default function App() {
+  return (
+    <AvisosProvider>
+      <ConfirmacionProvider>
+        <AppContenido />
+      </ConfirmacionProvider>
+    </AvisosProvider>
+  )
+}
+
+function AppContenido() {
   const { sesion, cargando } = useSesion()
-  const [pantalla, setPantalla] = useState<PantallaId>('dashboard')
+  const aviso = useAviso()
+  const cancelarConfirmaciones = useCancelarConfirmaciones()
+  const hash = useSyncExternalStore(suscribirHash, leerHash, () => '')
+  const userId = sesion?.user.id ?? null
+  const esAdmin = esAdministrador(sesion?.user.email)
+  const pantalla: PantallaId = pantallaDeHash(hash, esAdmin)
 
   useEffect(() => {
     aplicarTemaGuardado()
   }, [])
+
+  // Al cerrar sesión o cambiar de usuario se vuelve al Dashboard (sin hash). El primer
+  // paso de «sin sesión» a «con sesión» conserva el hash: recargar mantiene la pantalla.
+  const usuarioPrevio = useRef<string | null>(null)
+  useEffect(() => {
+    if (usuarioPrevio.current !== null && usuarioPrevio.current !== userId) {
+      reemplazarHash('')
+      // Una confirmación abierta (p. ej. «¿Crear el mes…?») no debe sobrevivir al
+      // cierre de sesión ni pasar a otro usuario.
+      cancelarConfirmaciones()
+    }
+    usuarioPrevio.current = userId
+  }, [userId, cancelarConfirmaciones])
+
+  // Un hash de una pantalla no permitida se normaliza (cae al Dashboard).
+  useEffect(() => {
+    if (userId === null || cargando || hash === '') return
+    const permitida = hashDePantalla(pantalla)
+    if (pantallaDeHash(hash, true) !== pantalla) reemplazarHash(permitida)
+  }, [hash, pantalla, userId, cargando])
+
+  // El título del documento sigue a la pantalla; tras cambiar de pantalla, arriba.
+  useEffect(() => {
+    document.title = userId !== null ? tituloDePantalla(pantalla) : `Iniciar sesión · ${NOMBRE_APP}`
+  }, [pantalla, userId])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pantalla])
+
+  function navegar(destino: PantallaId) {
+    const nuevo = hashDePantalla(destino)
+    if (window.location.hash !== nuevo) window.location.hash = nuevo
+  }
+
+  async function alCerrarSesion() {
+    try {
+      await cerrarSesion(requerirSupabase())
+    } catch (err) {
+      aviso.error(err instanceof Error ? err.message : 'No se pudo cerrar la sesión.')
+    }
+  }
 
   const vista = decidirVista({
     supabaseConfigurado,
@@ -51,7 +143,7 @@ export default function App() {
   // Estados públicos: fuera de AppShell, sin header, aside ni navegación.
   if (vista === 'sin-configurar') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8 text-foreground">
+      <div className="flex min-h-dvh items-center justify-center bg-background px-4 py-8 text-foreground">
         <Card className="w-full max-w-xl">
           <CardHeader>
             <CardTitle>Supabase sin configurar</CardTitle>
@@ -73,7 +165,7 @@ export default function App() {
 
   if (vista === 'cargando') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
+      <div className="flex min-h-dvh items-center justify-center bg-background px-4 text-foreground">
         <p className="text-muted-foreground">Comprobando tu sesión…</p>
       </div>
     )
@@ -82,16 +174,26 @@ export default function App() {
   // Vista 'login' (y guarda de tipo: 'app' implica sesión no nula).
   if (vista !== 'app' || sesion === null) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8 text-foreground">
+      <div className="flex min-h-dvh items-center justify-center bg-background px-4 py-8 text-foreground">
         <LoginForm />
       </div>
     )
   }
 
+  // El mes a medias vive aquí, por encima de las pantallas; `key` lo reinicia al cambiar de usuario.
   return (
-    <AppShell activa={pantalla} onNavegar={setPantalla} esAdmin={esAdministrador(sesion?.user.email)}>
+    <MesIncompletoProvider key={userId}>
+    <AppShell
+      activa={pantalla}
+      onNavegar={navegar}
+      esAdmin={esAdmin}
+      usuario={sesion.user.email ?? undefined}
+      onCerrarSesion={() => void alCerrarSesion()}
+    >
       <Suspense fallback={<p className="text-muted-foreground">Cargando pantalla…</p>}>
-        {pantalla === 'usuarios' ? (
+        {pantalla === 'sistema-diseno' ? (
+          <SistemaDisenoPage />
+        ) : pantalla === 'usuarios' ? (
           <UsuariosPage sesion={sesion} />
         ) : pantalla === 'analytics' ? (
           <AnalyticsPage sesion={sesion} />
@@ -110,5 +212,6 @@ export default function App() {
         )}
       </Suspense>
     </AppShell>
+    </MesIncompletoProvider>
   )
 }

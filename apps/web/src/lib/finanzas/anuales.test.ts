@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  AVISO_GASTO_DE_PLAN_ANUAL,
   distribuirAutomaticamente,
+  esGastoDePlanAnual,
   gastosDesdePlan,
   progresoAnual,
   resumenAnuales,
@@ -93,4 +95,12 @@ test('al regenerar solo se crean gastos en períodos existentes', () => {
   assert.equal(nuevos[0]?.fecha_gasto, '2026-03-01')
   assert.equal(nuevos[0]?.tipo_de_gasto, 'Gasto anual')
   assert.equal(nuevos[0]?.gasto_anual_id, 'ga-1')
+})
+
+test('esGastoDePlanAnual: solo los gastos con gasto_anual_id quedan bloqueados para borrar', () => {
+  assert.equal(esGastoDePlanAnual({ gasto_anual_id: 'ga-1' }), true)
+  assert.equal(esGastoDePlanAnual({ gasto_anual_id: null }), false)
+  assert.equal(esGastoDePlanAnual({ gasto_anual_id: '' }), false)
+  assert.equal(esGastoDePlanAnual({}), false)
+  assert.equal(AVISO_GASTO_DE_PLAN_ANUAL, 'Este gasto proviene de un plan anual. Elimínalo desde Gastos anuales.')
 })

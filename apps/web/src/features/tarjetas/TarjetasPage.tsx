@@ -1,12 +1,19 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Campo, CampoFiltro } from '@/components/ui/campo'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { DialogFormulario } from '@/components/ui/dialog-formulario'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { tipografia } from '@/components/ui/tipografia'
+import { useAviso } from '@/components/ui/use-aviso'
+import { useConfirmacion } from '@/components/ui/use-confirmacion'
+import { useModalFormulario } from '@/components/ui/use-modal-formulario'
+import { TituloGrupo, TituloPagina } from '@/components/ui/titulos'
 import { cargarTarjetas } from '@/lib/finanzas/fijos-servicio'
 import { categoriasUnicasOrdenadas, totalMontos } from '@/lib/finanzas/fijos'
 import { nombreMes } from '@/lib/finanzas/periodo'
@@ -37,15 +44,37 @@ export function TarjetasPage({ sesion }: { sesion: Session }) {
   const [gastosMes, setGastosMes] = useState<GastoMes[]>([])
   const [filtros, setFiltros] = useState<FiltrosGastosTarjeta>(FILTROS_TARJETA_VACIOS)
   const [form, setForm] = useState<Tarjeta | 'nueva' | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [aviso, setAviso] = useState<string | null>(null)
+  const aviso = useAviso()
+  const confirmar = useConfirmacion()
+  const idFiltros = useId()
+  // Fallo de la carga inicial (estado de contenido, no aviso flotante).
+  const [errorInicial, setErrorInicial] = useState<string | null>(null)
   const [cargando, setCargando] = useState(true)
+  // Mes en carga o fallido: no se muestran gastos de otro período.
+  const [cargandoMes, setCargandoMes] = useState(false)
+  const [errorMes, setErrorMes] = useState<string | null>(null)
 
   const [anioSel, mesSel] = elegido.split('-').map(Number)
 
+  // Petición vigente: una respuesta tardía de otro mes se descarta. No lanza:
+  // si falla, vacía los gastos y deja el motivo en `errorMes`.
+  const peticionMes = useRef(0)
+
   const cargarGastos = useCallback(
-    async (anio: number, mes: number) => {
-      setGastosMes(await obtenerGastosMes(requerirSupabase(), userId, anio, mes))
+    async (anio: number, mes: number, silencioso = false) => {
+      const peticion = ++peticionMes.current
+      if (!silencioso) setCargandoMes(true)
+      setErrorMes(null)
+      try {
+        const filas = await obtenerGastosMes(requerirSupabase(), userId, anio, mes)
+        if (peticion !== peticionMes.current) return
+        setGastosMes(filas)
+      } catch (err) {
+        if (peticion !== peticionMes.current) return
+        setGastosMes([])
+        setErrorMes(err instanceof Error ? err.message : String(err))
+      }
+      setCargandoMes(false)
     },
     [userId],
   )
@@ -72,7 +101,7 @@ export function TarjetasPage({ sesion }: { sesion: Session }) {
           await cargarGastos(primero.anio, primero.mes)
         }
       } catch (err) {
-        if (activa) setError(err instanceof Error ? err.message : String(err))
+        if (activa) setErrorInicial(err instanceof Error ? err.message : String(err))
       } finally {
         if (activa) setCargando(false)
       }
@@ -86,29 +115,39 @@ export function TarjetasPage({ sesion }: { sesion: Session }) {
     setElegido(valor)
     const [a, m] = valor.split('-').map(Number)
     if (!a || !m) return
-    setError(null)
-    try {
-      await cargarGastos(a, m)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    }
+    // Se vacía antes de pedir: nunca se ven gastos del mes anterior.
+    setGastosMes([])
+    await cargarGastos(a, m)
   }
 
   async function alEliminar(t: Tarjeta) {
-    if (!window.confirm('Eliminar esta tarjeta? Los gastos asociados no se eliminaran.')) return
-    setError(null)
-    setAviso(null)
+    const ok = await confirmar({
+      titulo: `¿Eliminar la tarjeta «${t.nombre}»?`,
+      descripcion: 'Los gastos asociados no se eliminarán.',
+      textoConfirmar: 'Eliminar',
+      destructivo: true,
+    })
+    if (!ok) return
+    aviso.limpiar()
     try {
       await eliminarTarjeta(requerirSupabase(), t.id)
-      setAviso('Tarjeta eliminada')
+      aviso.exito('Tarjeta eliminada')
       await recargarTarjetas()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      aviso.error(err instanceof Error ? err.message : String(err))
     }
   }
 
   if (cargando) return <p className="text-muted-foreground">Cargando tus tarjetas…</p>
+  if (errorInicial !== null) {
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        No se pudieron cargar tus tarjetas: {errorInicial}
+      </p>
+    )
+  }
 
+  const sinDatos = cargandoMes || errorMes !== null
   const gastosTarjeta = gastosMes.filter((g) => !!g.gastos_con_tarjeta)
   const totales = totalesPorTarjeta(gastosTarjeta)
   const filtrados = filtrarGastosTarjeta(gastosTarjeta, filtros)
@@ -118,9 +157,9 @@ export function TarjetasPage({ sesion }: { sesion: Session }) {
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Tus tarjetas</h1>
+          <TituloPagina>Tus tarjetas</TituloPagina>
           <p className="mt-1 text-muted-foreground">
-            Gestioná los gastos con tarjeta y revisá el progreso del mes en curso.
+            Gestiona los gastos con tarjeta y revisa el progreso del mes en curso.
           </p>
         </div>
         {periodos.length > 0 && (
@@ -138,46 +177,35 @@ export function TarjetasPage({ sesion }: { sesion: Session }) {
         )}
       </header>
 
-      {error !== null && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      {aviso !== null && (
-        <p role="status" className="text-sm text-success">
-          {aviso}
-        </p>
-      )}
-
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle className="text-base">Mis Tarjetas</CardTitle>
-            <Button onClick={() => setForm('nueva')}>+ Nueva Tarjeta</Button>
+            <CardTitle>Mis tarjetas</CardTitle>
+            <Button onClick={() => setForm('nueva')}>+ Nueva tarjeta</Button>
           </div>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {form !== null && (
-            <TarjetaForm
-              key={form === 'nueva' ? 'nueva' : form.id}
-              userId={userId}
-              inicial={form === 'nueva' ? null : form}
-              tarjetas={tarjetas}
-              onCancelar={() => setForm(null)}
-              onGuardado={async (msg, avisoError) => {
-                setForm(null)
-                if (avisoError) {
-                  setError(msg)
-                  setAviso(null)
-                } else {
-                  setAviso(msg)
-                  setError(null)
-                }
-                await recargarTarjetas()
-                if (anioSel && mesSel) await cargarGastos(anioSel, mesSel)
-              }}
-            />
-          )}
+          <DialogFormulario
+            abierto={form !== null}
+            titulo={form === 'nueva' ? 'Nueva tarjeta' : 'Editar tarjeta'}
+            onCerrar={() => setForm(null)}
+          >
+            {form !== null && (
+              <TarjetaForm
+                key={form === 'nueva' ? 'nueva' : form.id}
+                userId={userId}
+                inicial={form === 'nueva' ? null : form}
+                tarjetas={tarjetas}
+                onGuardado={async (msg, avisoError) => {
+                  setForm(null)
+                  if (avisoError) aviso.error(msg)
+                  else aviso.exito(msg)
+                  await recargarTarjetas()
+                  if (anioSel && mesSel) await cargarGastos(anioSel, mesSel, true)
+                }}
+              />
+            )}
+          </DialogFormulario>
           {tarjetas.length === 0 ? (
             <p className="text-sm text-muted-foreground">No hay tarjetas registradas</p>
           ) : (
@@ -189,9 +217,13 @@ export function TarjetasPage({ sesion }: { sesion: Session }) {
                     <CardHeader>
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <CardTitle className="text-base">{t.nombre}</CardTitle>
+                          <CardTitle nivel={3}>{t.nombre}</CardTitle>
                           <CardDescription>
-                            {!total || total.cantidad === 0
+                            {sinDatos
+                              ? errorMes !== null
+                                ? 'No disponible'
+                                : 'Cargando…'
+                              : !total || total.cantidad === 0
                               ? 'Sin gastos este mes'
                               : `${total.cantidad} ${total.cantidad === 1 ? 'gasto' : 'gastos'} este mes`}
                           </CardDescription>
@@ -202,7 +234,7 @@ export function TarjetasPage({ sesion }: { sesion: Session }) {
                     <CardContent>
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-muted-foreground">Gastado este mes</span>
-                        <span className="font-mono">{formatearMoneda(total?.total ?? 0)}</span>
+                        <span className="font-mono">{sinDatos ? '—' : formatearMoneda(total?.total ?? 0)}</span>
                       </div>
                       <div className="mt-4 flex gap-2">
                         <Button variant="secondary" size="sm" onClick={() => setForm(t)}>
@@ -221,67 +253,97 @@ export function TarjetasPage({ sesion }: { sesion: Session }) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card aria-busy={cargandoMes}>
         <CardHeader>
-          <CardTitle className="text-base">Gastos con Tarjeta del Mes</CardTitle>
+          <CardTitle>Gastos con tarjeta del mes</CardTitle>
         </CardHeader>
+        {sinDatos ? (
+          <CardContent className="flex min-h-[20rem] flex-col items-center justify-center gap-3 text-center">
+            {errorMes !== null ? (
+              <>
+                <p role="alert" className="text-sm text-destructive">
+                  No se pudieron cargar los gastos de {nombreMes(mesSel ?? 1)} {anioSel}: {errorMes}
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={() => anioSel && mesSel && void cargarGastos(anioSel, mesSel)}
+                >
+                  Reintentar
+                </Button>
+              </>
+            ) : (
+              <p role="status" className="text-sm text-muted-foreground">
+                Cargando {nombreMes(mesSel ?? 1)} {anioSel}…
+              </p>
+            )}
+          </CardContent>
+        ) : (
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap gap-2">
-            <NativeSelect
-              aria-label="Categoría"
-              value={filtros.categoria}
-              onChange={(e) => setFiltros({ ...filtros, categoria: e.target.value })}
-            >
-              <option value="">Todas las categorias</option>
-              {categoriasUnicasOrdenadas(gastosTarjeta.map((g) => g.tipo_de_gasto)).map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </NativeSelect>
-            <NativeSelect
-              aria-label="Tipo"
-              value={filtros.tipo}
-              onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })}
-            >
-              <option value="">Fijo y Variable</option>
-              <option value="Fijo">Fijo</option>
-              <option value="Variable">Variable</option>
-            </NativeSelect>
-            <NativeSelect
-              aria-label="Tarjeta"
-              value={filtros.nombre}
-              onChange={(e) => setFiltros({ ...filtros, nombre: e.target.value })}
-            >
-              <option value="">Todas las tarjetas</option>
-              {categoriasUnicasOrdenadas(gastosTarjeta.map((g) => g.gastos_con_tarjeta)).map(
-                (n) => (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <CampoFiltro id={`${idFiltros}-texto`} etiqueta="Buscar">
+              <Input
+                id={`${idFiltros}-texto`}
+                type="search"
+                placeholder="Nombre del gasto"
+                value={filtros.texto}
+                onChange={(e) => setFiltros({ ...filtros, texto: e.target.value })}
+              />
+            </CampoFiltro>
+            <CampoFiltro id={`${idFiltros}-categoria`} etiqueta="Categoría">
+              <NativeSelect
+                id={`${idFiltros}-categoria`}
+                value={filtros.categoria}
+                onChange={(e) => setFiltros({ ...filtros, categoria: e.target.value })}
+              >
+                <option value="">Todas las categorías</option>
+                {categoriasUnicasOrdenadas(gastosTarjeta.map((g) => g.tipo_de_gasto)).map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </NativeSelect>
+            </CampoFiltro>
+            <CampoFiltro id={`${idFiltros}-tipo`} etiqueta="Tipo">
+              <NativeSelect
+                id={`${idFiltros}-tipo`}
+                value={filtros.tipo}
+                onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })}
+              >
+                <option value="">Fijo y variable</option>
+                <option value="Fijo">Fijo</option>
+                <option value="Variable">Variable</option>
+              </NativeSelect>
+            </CampoFiltro>
+            <CampoFiltro id={`${idFiltros}-tarjeta`} etiqueta="Tarjeta">
+              <NativeSelect
+                id={`${idFiltros}-tarjeta`}
+                value={filtros.nombre}
+                onChange={(e) => setFiltros({ ...filtros, nombre: e.target.value })}
+              >
+                <option value="">Todas las tarjetas</option>
+                {categoriasUnicasOrdenadas(gastosTarjeta.map((g) => g.gastos_con_tarjeta)).map((n) => (
                   <option key={n} value={n}>
                     {n}
                   </option>
-                ),
-              )}
-            </NativeSelect>
-            <NativeSelect
-              aria-label="Estado de pago"
-              value={filtros.pagado}
-              onChange={(e) => setFiltros({ ...filtros, pagado: e.target.value })}
-            >
-              <option value="">Todos</option>
-              <option value="pagado">Pagado</option>
-              <option value="no_pagado">No Pagado</option>
-            </NativeSelect>
-            <Input
-              className="w-48"
-              placeholder="Buscar gasto..."
-              value={filtros.texto}
-              onChange={(e) => setFiltros({ ...filtros, texto: e.target.value })}
-            />
+                ))}
+              </NativeSelect>
+            </CampoFiltro>
+            <CampoFiltro id={`${idFiltros}-pagado`} etiqueta="Estado de pago">
+              <NativeSelect
+                id={`${idFiltros}-pagado`}
+                value={filtros.pagado}
+                onChange={(e) => setFiltros({ ...filtros, pagado: e.target.value })}
+              >
+                <option value="">Todos</option>
+                <option value="pagado">Pagado</option>
+                <option value="no_pagado">No pagado</option>
+              </NativeSelect>
+            </CampoFiltro>
           </div>
 
           {filtrados.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No hay gastos con tarjeta para este periodo
+              No hay gastos con tarjeta para este período
             </p>
           ) : filtros.tipo ? (
             <TablaGastosTarjeta gastos={filtrados} />
@@ -289,23 +351,24 @@ export function TarjetasPage({ sesion }: { sesion: Session }) {
             <>
               {grupos.fijos.length > 0 && (
                 <>
-                  <h3 className="font-medium">Fijos</h3>
+                  <TituloGrupo>Fijos</TituloGrupo>
                   <TablaGastosTarjeta gastos={grupos.fijos} />
                 </>
               )}
               {grupos.variables.length > 0 && (
                 <>
-                  <h3 className="font-medium">Variables</h3>
+                  <TituloGrupo>Variables</TituloGrupo>
                   <TablaGastosTarjeta gastos={grupos.variables} />
                 </>
               )}
             </>
           )}
-          <p className="text-sm">
-            <span className="text-muted-foreground">Total: </span>
-            <span className="font-mono font-medium">{formatearMoneda(totalMontos(filtrados))}</span>
+          <p className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-3">
+            <span className="text-sm text-muted-foreground">Total</span>
+            <span className={tipografia.cifraTotal}>{formatearMoneda(totalMontos(filtrados))}</span>
           </p>
         </CardContent>
+        )}
       </Card>
     </div>
   )
@@ -318,7 +381,7 @@ function TablaGastosTarjeta({ gastos }: { gastos: GastoMes[] }) {
         <TableRow>
           <TableHead>Nombre</TableHead>
           <TableHead>Monto</TableHead>
-          <TableHead>Categoria</TableHead>
+          <TableHead>Categoría</TableHead>
           <TableHead>Tarjeta</TableHead>
           <TableHead>Cuotas</TableHead>
           <TableHead>Estado</TableHead>
@@ -348,18 +411,19 @@ interface PropsForm {
   userId: string
   inicial: Tarjeta | null
   tarjetas: Tarjeta[]
-  onCancelar: () => void
   onGuardado: (mensaje: string, esAvisoDeError: boolean) => Promise<void>
 }
 
-function TarjetaForm({ userId, inicial, tarjetas, onCancelar, onGuardado }: PropsForm) {
+function TarjetaForm({ userId, inicial, tarjetas, onGuardado }: PropsForm) {
   const [nombre, setNombre] = useState(inicial?.nombre ?? '')
   const [diaCorte, setDiaCorte] = useState(String(inicial?.dia_corte ?? 15))
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const { cancelar, alCambiar } = useModalFormulario(guardando)
 
   async function alEnviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (guardando) return
     const dia = Number(diaCorte)
     const invalido = validarTarjeta(nombre.trim(), dia, tarjetas, inicial?.id ?? null)
     if (invalido) {
@@ -385,47 +449,38 @@ function TarjetaForm({ userId, inicial, tarjetas, onCancelar, onGuardado }: Prop
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{inicial ? 'Editar Tarjeta' : 'Nueva Tarjeta'}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={(e) => void alEnviar(e)} className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium">Nombre *</span>
-            <Input
-              required
-              placeholder="Ej: Visa, Mastercard..."
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium">Dia de Corte *</span>
-            <Input
-              type="number"
-              min={1}
-              max={31}
-              required
-              value={diaCorte}
-              onChange={(e) => setDiaCorte(e.target.value)}
-            />
-          </label>
-          {error !== null && (
-            <p role="alert" className="text-sm text-destructive sm:col-span-2">
-              {error}
-            </p>
-          )}
-          <div className="flex gap-2 sm:col-span-2">
-            <Button type="submit" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Guardar'}
-            </Button>
-            <Button type="button" variant="secondary" onClick={onCancelar}>
-              Cancelar
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+    <form onSubmit={(e) => void alEnviar(e)} onChange={alCambiar} className="grid gap-3 sm:grid-cols-2">
+      <Campo etiqueta="Nombre *">
+        <Input
+          required
+          placeholder="Ej.: Visa, Mastercard…"
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+        />
+      </Campo>
+      <Campo etiqueta="Día de corte *">
+        <Input
+          type="number"
+          min={1}
+          max={31}
+          required
+          value={diaCorte}
+          onChange={(e) => setDiaCorte(e.target.value)}
+        />
+      </Campo>
+      {error !== null && (
+        <p role="alert" className="text-sm text-destructive sm:col-span-2">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2 sm:col-span-2">
+        <Button type="button" variant="secondary" disabled={guardando} onClick={cancelar}>
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={guardando}>
+          {guardando ? 'Guardando…' : 'Guardar'}
+        </Button>
+      </div>
+    </form>
   )
 }

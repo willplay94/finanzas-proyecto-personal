@@ -1,5 +1,7 @@
+import { anilloFoco } from '@/components/ui/foco'
 import { Tooltip } from '@/components/ui/tooltip'
-import { formatearMonedaCorta } from '@/lib/moneda'
+import { cn } from '@/lib/utils'
+import { formatearMonedaCorta, formatearPorcentaje } from '@/lib/moneda'
 import type { DatasetApilado, ValorCategorizado } from '@/lib/finanzas/analytics'
 
 import { contenidoColumnaApilada, contenidoRanking } from './tooltip-datos.ts'
@@ -18,7 +20,7 @@ export function RankingBarras({ filas }: { filas: ValorCategorizado[] }) {
               <div
                 tabIndex={0}
                 aria-describedby={describedBy}
-                className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={cn('rounded-md', anilloFoco)}
               >
                 <div className="flex items-baseline justify-between gap-3 text-sm">
                   <span className="truncate">{f.label}</span>
@@ -116,7 +118,7 @@ export function BarrasApiladas({
                   tabIndex={0}
                   aria-label={descripcion}
                   aria-describedby={describedBy}
-                  className="flex h-full w-full flex-col justify-end rounded-t focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className={cn('flex h-full w-full flex-col justify-end rounded-t', anilloFoco)}
                 >
                   <div
                     className="flex min-w-0 flex-col-reverse overflow-hidden rounded-t"
@@ -178,7 +180,7 @@ export function DeltaGasto({ pct, esNuevo }: { pct: number | null; esNuevo: bool
   const sube = pct > 0
   return (
     <span className={sube ? 'text-destructive' : 'text-success'}>
-      {sube ? '▲' : '▼'} {`${Math.abs(pct).toFixed(0)}%`}
+      {sube ? '▲' : '▼'} {formatearPorcentaje(Math.abs(pct), 0)}
     </span>
   )
 }

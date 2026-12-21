@@ -65,7 +65,7 @@ export function prepararGastoParaGuardar(
 
   if (listo.cuotas) {
     const cuota = parsearCuotas(listo.cuotas)
-    if (!cuota) return { error: 'Formato de cuotas invalido. Usa numero/numero (ej: 1/6)' }
+    if (!cuota) return { error: 'Formato de cuotas inválido. Usa número/número (ej.: 1/6)' }
     if (listo.gasto_fijo_variable !== 'Fijo') {
       listo.gasto_fijo_variable = 'Fijo'
       avisos.push('Los gastos con cuotas se registran como Fijo para el seguimiento automatico')

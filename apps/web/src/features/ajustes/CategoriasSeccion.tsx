@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 
+import { useAviso } from '@/components/ui/use-aviso'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ConfirmDialog } from '@/components/ui/confirmacion'
+import { DialogFormulario } from '@/components/ui/dialog-formulario'
+import { useModalFormulario } from '@/components/ui/use-modal-formulario'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
@@ -39,17 +43,16 @@ interface Props {
 export function CategoriasSeccion({ userId, tipo, titulo, subtitulo, categorias, usos, onCambios }: Props) {
   const [form, setForm] = useState<Categoria | 'nueva' | null>(null)
   const [pendiente, setPendiente] = useState<Categoria | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const aviso = useAviso()
   const [cargandoId, setCargandoId] = useState<string | null>(null)
 
   async function alAlternar(c: Categoria, activa: boolean) {
     setCargandoId(c.id)
-    setError(null)
     try {
       await cambiarActivaCategoria(requerirSupabase(), tipo, c.id, activa)
       await onCambios(activa ? 'Categoría activada' : 'Categoría desactivada')
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      aviso.error(err instanceof Error ? err.message : String(err))
     } finally {
       setCargandoId(null)
     }
@@ -60,54 +63,52 @@ export function CategoriasSeccion({ userId, tipo, titulo, subtitulo, categorias,
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <CardTitle className="text-base">{titulo}</CardTitle>
+            <CardTitle>{titulo}</CardTitle>
             <CardDescription>{subtitulo}</CardDescription>
           </div>
           <Button size="sm" onClick={() => setForm('nueva')}>
-            + Nueva
+            + Nueva categoría
           </Button>
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {error !== null && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        <DialogFormulario
+          abierto={form !== null}
+          titulo={`${form !== null && form !== 'nueva' ? 'Editar' : 'Nueva'} categoría de ${tipo}`}
+          onCerrar={() => setForm(null)}
+          className="w-[min(28rem,calc(100vw-2rem))]"
+        >
+          {form !== null && (
+            <CategoriaForm
+              key={form === 'nueva' ? 'nueva' : form.id}
+              userId={userId}
+              tipo={tipo}
+              inicial={form === 'nueva' ? null : form}
+              categorias={categorias}
+              onGuardado={async (msg, esError) => {
+                setForm(null)
+                await onCambios(msg, esError)
+              }}
+            />
+          )}
+        </DialogFormulario>
 
-        {form !== null && (
-          <CategoriaForm
-            key={form === 'nueva' ? 'nueva' : form.id}
-            userId={userId}
-            tipo={tipo}
-            inicial={form === 'nueva' ? null : form}
-            categorias={categorias}
-            onCancelar={() => setForm(null)}
-            onGuardado={async (msg, esError) => {
-              setForm(null)
-              await onCambios(msg, esError)
-            }}
-          />
-        )}
-
-        {pendiente !== null && (
-          <EliminarCategoriaPanel
-            userId={userId}
-            tipo={tipo}
-            categoria={pendiente}
-            conteo={usos.get(pendiente.nombre) ?? 0}
-            otras={categorias.filter((c) => c.id !== pendiente.id)}
-            onCancelar={() => setPendiente(null)}
-            onEliminado={async () => {
-              setPendiente(null)
-              await onCambios(`Categoría "${pendiente.nombre}" eliminada`)
-            }}
-          />
-        )}
+        <EliminarCategoria
+          userId={userId}
+          tipo={tipo}
+          categoria={pendiente}
+          conteo={pendiente ? (usos.get(pendiente.nombre) ?? 0) : 0}
+          otras={categorias.filter((c) => c.id !== pendiente?.id)}
+          onCancelar={() => setPendiente(null)}
+          onEliminado={async (nombre) => {
+            setPendiente(null)
+            await onCambios(`Categoría «${nombre}» eliminada`)
+          }}
+        />
 
         {categorias.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No hay categorías registradas. Creá la primera con el botón «+ Nueva».
+            No hay categorías registradas. Crea la primera con el botón «+ Nueva categoría».
           </p>
         ) : (
           <ul className="flex flex-col divide-y divide-border">
@@ -146,13 +147,14 @@ export function CategoriasSeccion({ userId, tipo, titulo, subtitulo, categorias,
                         onCambiar={(valor) => void alAlternar(c, valor)}
                       />
                       <span className="flex gap-1">
-                        <Button variant="ghost" size="icon" title="Editar" onClick={() => setForm(c)}>
+                        <Button variant="ghost" size="icon" title="Editar" aria-label={`Editar ${c.nombre}`} onClick={() => setForm(c)}>
                           <Pencil aria-hidden />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           title="Eliminar"
+                          aria-label={`Eliminar ${c.nombre}`}
                           onClick={() => setPendiente(c)}
                         >
                           <Trash2 aria-hidden />
@@ -175,18 +177,19 @@ interface PropsForm {
   tipo: TipoCategoria
   inicial: Categoria | null
   categorias: Categoria[]
-  onCancelar: () => void
   onGuardado: (mensaje: string, esError: boolean) => Promise<void>
 }
 
-function CategoriaForm({ userId, tipo, inicial, categorias, onCancelar, onGuardado }: PropsForm) {
+function CategoriaForm({ userId, tipo, inicial, categorias, onGuardado }: PropsForm) {
   const [nombre, setNombre] = useState(inicial?.nombre ?? '')
   const [color, setColor] = useState(inicial?.color ?? '#3B82F6')
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const { cancelar, alCambiar } = useModalFormulario(guardando)
 
   async function alEnviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (guardando) return
     const invalido = validarCategoria(nombre, categorias, inicial?.id ?? null)
     if (invalido) {
       setError(invalido)
@@ -212,68 +215,61 @@ function CategoriaForm({ userId, tipo, inicial, categorias, onCancelar, onGuarda
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">
-          {inicial ? 'Editar' : 'Nueva'} categoría de {tipo}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={(e) => void alEnviar(e)} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium">Nombre *</span>
-            <Input
-              required
-              placeholder="Ej: Mascotas, Educación..."
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-            />
-            {inicial !== null && (
-              <span className="text-xs text-muted-foreground">
-                Renombrar también actualiza los registros que usan esta categoría.
-              </span>
-            )}
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium">Color</span>
-            <Input type="color" className="h-10 w-20 p-1" value={color} onChange={(e) => setColor(e.target.value)} />
-          </label>
-          {error !== null && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          <div className="flex gap-2">
-            <Button type="submit" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Guardar'}
-            </Button>
-            <Button type="button" variant="secondary" onClick={onCancelar}>
-              Cancelar
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+    <form onSubmit={(e) => void alEnviar(e)} onChange={alCambiar} className="flex flex-col gap-3">
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium">Nombre *</span>
+        <Input
+          required
+          placeholder="Ej.: Mascotas, Educación…"
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+        />
+        {inicial !== null && (
+          <span className="text-xs text-muted-foreground">
+            Renombrar también actualiza los registros que usan esta categoría.
+          </span>
+        )}
+      </label>
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium">Color</span>
+        <Input type="color" className="h-10 w-20 p-1" value={color} onChange={(e) => setColor(e.target.value)} />
+      </label>
+      {error !== null && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="secondary" disabled={guardando} onClick={cancelar}>
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={guardando}>
+          {guardando ? 'Guardando…' : 'Guardar'}
+        </Button>
+      </div>
+    </form>
   )
 }
 
 interface PropsEliminar {
   userId: string
   tipo: TipoCategoria
-  categoria: Categoria
+  /** null = cerrado. */
+  categoria: Categoria | null
   conteo: number
   otras: Categoria[]
   onCancelar: () => void
-  onEliminado: () => Promise<void>
+  onEliminado: (nombre: string) => Promise<void>
 }
 
-function EliminarCategoriaPanel({ userId, tipo, categoria, conteo, otras, onCancelar, onEliminado }: PropsEliminar) {
+function EliminarCategoria({ userId, tipo, categoria, conteo, otras, onCancelar, onEliminado }: PropsEliminar) {
   const [destino, setDestino] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [eliminando, setEliminando] = useState(false)
   const sustantivo = tipo === 'gasto' ? 'gasto' : 'ingreso'
 
   async function confirmar() {
+    if (categoria === null) return
     setEliminando(true)
     setError(null)
     try {
@@ -286,52 +282,51 @@ function EliminarCategoriaPanel({ userId, tipo, categoria, conteo, otras, onCanc
         destino || null,
         conteo,
       )
-      await onEliminado()
+      setEliminando(false)
+      setDestino('')
+      await onEliminado(categoria.nombre)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
       setEliminando(false)
     }
   }
 
+  function cancelar() {
+    setDestino('')
+    setError(null)
+    onCancelar()
+  }
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Eliminar categoría</CardTitle>
-        <CardDescription>
-          ¿Eliminar la categoría «{categoria.nombre}»?{' '}
-          {conteo === 0
-            ? 'Ningún registro la usa. Esta acción no se puede deshacer.'
-            : `Hay ${conteo} ${conteo === 1 ? sustantivo : sustantivo + 's'} que usan esta categoría. Elige qué hacer con esos registros:`}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {conteo > 0 && (
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium">Reasignar a</span>
-            <NativeSelect value={destino} onChange={(e) => setDestino(e.target.value)}>
-              <option value="">Sin categoría (vacío)</option>
-              {otras.map((c) => (
-                <option key={c.id} value={c.nombre}>
-                  {c.nombre}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-        )}
-        {error !== null && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={onCancelar}>
-            Cancelar
-          </Button>
-          <Button variant="destructive" disabled={eliminando} onClick={() => void confirmar()}>
-            {eliminando ? 'Eliminando…' : 'Eliminar'}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+    <ConfirmDialog
+      abierto={categoria !== null}
+      titulo={`¿Eliminar la categoría «${categoria?.nombre ?? ''}»?`}
+      descripcion={
+        conteo === 0
+          ? 'Ningún registro la usa. Esta acción no se puede deshacer.'
+          : `Hay ${conteo} ${conteo === 1 ? sustantivo : sustantivo + 's'} que usan esta categoría. Elige qué hacer con esos registros.`
+      }
+      textoConfirmar="Eliminar"
+      textoEnCurso="Eliminando…"
+      destructivo
+      enCurso={eliminando}
+      error={error}
+      onConfirmar={() => void confirmar()}
+      onCancelar={cancelar}
+    >
+      {conteo > 0 && (
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-medium">Reasignar a</span>
+          <NativeSelect value={destino} onChange={(e) => setDestino(e.target.value)}>
+            <option value="">Sin categoría (vacío)</option>
+            {otras.map((c) => (
+              <option key={c.id} value={c.nombre}>
+                {c.nombre}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+      )}
+    </ConfirmDialog>
   )
 }

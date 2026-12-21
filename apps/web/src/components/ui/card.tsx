@@ -2,6 +2,8 @@ import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
+import { tipografia } from './tipografia'
+
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
     <div
@@ -20,10 +22,24 @@ const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
 )
 CardHeader.displayName = 'CardHeader'
 
-const CardTitle = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('font-semibold leading-tight', className)} {...props} />
-  ),
+interface CardTitleProps extends React.HTMLAttributes<HTMLHeadingElement> {
+  /** Nivel de encabezado: 2 = sección (por defecto), 3 = grupo/elemento dentro de una sección. */
+  nivel?: 2 | 3
+}
+
+// Encabezado de tarjeta con la escala tipográfica (tipografia.ts). Para cifras
+// de KPI usa `Cifra`, no CardTitle.
+const CardTitle = React.forwardRef<HTMLHeadingElement, CardTitleProps>(
+  ({ className, nivel = 2, ...props }, ref) => {
+    const Tag = nivel === 3 ? 'h3' : 'h2'
+    return (
+      <Tag
+        ref={ref}
+        className={cn(nivel === 3 ? tipografia.grupo : tipografia.seccion, className)}
+        {...props}
+      />
+    )
+  },
 )
 CardTitle.displayName = 'CardTitle'
 

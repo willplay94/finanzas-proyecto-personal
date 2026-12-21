@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { TituloPagina } from '@/components/ui/titulos'
 import { requerirSupabase } from '@/lib/supabase'
 
 import { traducirErrorAuth } from './errores.ts'
@@ -33,8 +34,8 @@ export function LoginForm() {
   return (
     <Card className="mx-auto w-full max-w-sm">
       <CardHeader>
-        <CardTitle>Finanzas Personales</CardTitle>
-        <CardDescription>Ingresá con tu cuenta de Supabase.</CardDescription>
+        <TituloPagina>Finanzas Personales</TituloPagina>
+        <CardDescription>Ingresa con tu cuenta.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={(e) => void alEnviar(e)} className="flex flex-col gap-3">
@@ -64,7 +65,7 @@ export function LoginForm() {
             </p>
           )}
           <Button type="submit" disabled={enviando}>
-            {enviando ? 'Ingresando...' : 'Iniciar sesión'}
+            {enviando ? 'Ingresando…' : 'Iniciar sesión'}
           </Button>
         </form>
       </CardContent>

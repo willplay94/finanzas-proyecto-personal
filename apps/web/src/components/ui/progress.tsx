@@ -21,7 +21,7 @@ export function Progress({
       className={cn('h-2 w-full overflow-hidden rounded-full bg-secondary', className)}
     >
       <div
-        className="h-full rounded-full bg-primary transition-all"
+        className="h-full rounded-full bg-primary-fondo transition-all motion-reduce:transition-none"
         style={{ width: `${porcentaje}%` }}
       />
     </div>

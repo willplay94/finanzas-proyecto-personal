@@ -28,7 +28,7 @@ export async function asegurarCategoriaAnual(
     .eq('user_id', userId)
     .ilike('nombre', CATEGORIA_GASTO_ANUAL)
     .maybeSingle()
-  lanzarSiError(errBusqueda, 'Error comprobando categoria Gasto anual')
+  lanzarSiError(errBusqueda, 'Error comprobando la categoría Gasto anual')
   if (existente) return
 
   const { error } = await db.from('categorias_gasto').insert({
@@ -38,7 +38,7 @@ export async function asegurarCategoriaAnual(
     icono: '📆',
     activa: true,
   })
-  lanzarSiError(error, 'Error creando categoria Gasto anual')
+  lanzarSiError(error, 'Error creando la categoría Gasto anual')
 }
 
 export interface DatosAnuales {

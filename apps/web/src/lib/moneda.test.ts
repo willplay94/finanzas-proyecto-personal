@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { formatearMoneda, formatearMonedaCorta } from './moneda.ts'
+import { formatearMoneda, formatearMonedaCorta, formatearPorcentaje } from './moneda.ts'
 
 // Caracterizacion del formato COP del legacy (js/utils.js):
 // es-CO, peso colombiano, sin decimales. Intl separa el signo con
@@ -21,4 +21,11 @@ test('version corta compacta k, M y B', () => {
   assert.equal(formatearMonedaCorta(2500000), '$2,5M')
   assert.equal(formatearMonedaCorta(1500000000), '$1,5B')
   assert.equal(formatearMonedaCorta(-2500000), '-$2,5M')
+})
+
+test('porcentaje en es-CO con coma decimal y decimales configurables', () => {
+  assert.equal(formatearPorcentaje(12.34), '12,3%')
+  assert.equal(formatearPorcentaje(12.5, 0), '13%')
+  assert.equal(formatearPorcentaje(0), '0,0%')
+  assert.equal(formatearPorcentaje(-4.25, 2), '-4,25%')
 })

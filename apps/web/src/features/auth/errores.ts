@@ -5,22 +5,22 @@ export function traducirErrorAuth(err: unknown): string {
   const mensaje = original.toLowerCase()
 
   if (mensaje.includes('invalid login credentials') || mensaje.includes('invalid credentials')) {
-    return 'Email o contraseña incorrectos. Revisalos e intentá de nuevo.'
+    return 'Email o contraseña incorrectos. Revísalos e inténtalo de nuevo.'
   }
   if (mensaje.includes('email not confirmed')) {
-    return 'Todavía no confirmaste tu email. Revisá tu casilla.'
+    return 'Todavía no has confirmado tu email. Revisa tu bandeja de entrada.'
   }
   if (mensaje.includes('user not found') || mensaje.includes('no user found')) {
     return 'No existe una cuenta con ese email.'
   }
   if (mensaje.includes('too many requests') || mensaje.includes('rate limit')) {
-    return 'Demasiados intentos seguidos. Esperá un momento y reintentá.'
+    return 'Demasiados intentos seguidos. Espera un momento y vuelve a intentarlo.'
   }
   if (mensaje.includes('email address') && mensaje.includes('invalid')) {
     return 'El formato del email no es válido.'
   }
   if (mensaje.includes('same password') || mensaje.includes('should be different')) {
-    return 'La nueva contrasena tiene que ser distinta de la actual.'
+    return 'La nueva contraseña tiene que ser distinta de la actual.'
   }
   if (
     mensaje.includes('password') &&
@@ -33,17 +33,17 @@ export function traducirErrorAuth(err: unknown): string {
     mensaje.includes('network') ||
     mensaje.includes('networkerror')
   ) {
-    return 'Sin conexión. Verificá tu internet y reintentá.'
+    return 'Sin conexión. Verifica tu conexión a internet y vuelve a intentarlo.'
   }
   if (mensaje.includes('timeout') || mensaje.includes('timed out')) {
-    return 'El servidor tardó demasiado en responder. Reintentá en un momento.'
+    return 'El servidor tardó demasiado en responder. Vuelve a intentarlo en un momento.'
   }
   if (
     mensaje.includes('service unavailable') ||
     mensaje.includes('503') ||
     mensaje.includes('502')
   ) {
-    return 'El servicio está temporalmente inaccesible. Reintentá en unos minutos.'
+    return 'El servicio está temporalmente inaccesible. Vuelve a intentarlo en unos minutos.'
   }
   return `No pudimos iniciar sesión: ${original || 'error desconocido'}.`
 }

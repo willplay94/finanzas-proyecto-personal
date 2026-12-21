@@ -12,6 +12,15 @@ import type {
 
 export const CATEGORIA_GASTO_ANUAL = 'Gasto anual'
 
+// Paridad con js/gastos.js: un gasto materializado desde un plan anual no se
+// borra desde el mes; se gestiona en Gastos anuales.
+export const AVISO_GASTO_DE_PLAN_ANUAL =
+  'Este gasto proviene de un plan anual. Elimínalo desde Gastos anuales.'
+
+export function esGastoDePlanAnual(gasto: { gasto_anual_id?: string | null }): boolean {
+  return Boolean(gasto.gasto_anual_id)
+}
+
 export interface ProgresoAnual {
   pagadas: number
   totalCuotas: number

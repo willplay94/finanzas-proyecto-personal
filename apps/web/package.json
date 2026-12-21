@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "node --test src/lib/finanzas/periodo.test.ts src/lib/finanzas/cuotas.test.ts src/lib/finanzas/fijos.test.ts src/lib/finanzas/resumen.test.ts src/lib/finanzas/tarjetas.test.ts src/lib/finanzas/anuales.test.ts src/lib/finanzas/deuda.test.ts src/lib/finanzas/categorias.test.ts src/lib/finanzas/analytics.test.ts src/lib/finanzas/movimientos.test.ts src/lib/moneda.test.ts src/features/analytics/curvas.test.ts src/features/analytics/tooltip-datos.test.ts src/features/dashboard/filtros-movimientos.test.ts src/features/auth/vista.test.ts",
+    "test": "node --test src/lib/finanzas/periodo.test.ts src/lib/finanzas/cuotas.test.ts src/lib/finanzas/fijos.test.ts src/lib/finanzas/resumen.test.ts src/lib/finanzas/tarjetas.test.ts src/lib/finanzas/anuales.test.ts src/lib/finanzas/deuda.test.ts src/lib/finanzas/categorias.test.ts src/lib/finanzas/analytics.test.ts src/lib/finanzas/movimientos.test.ts src/lib/finanzas/cuotas-flujo.test.ts src/lib/finanzas/cuotas-borrado.test.ts src/lib/finanzas/cuotas-ronda2.test.ts src/lib/finanzas/nuevo-mes.test.ts src/lib/finanzas/sin-fusion.test.ts src/lib/moneda.test.ts src/components/ui/avisos-estado.test.ts src/features/analytics/curvas.test.ts src/features/analytics/tooltip-datos.test.ts src/features/dashboard/filtros-movimientos.test.ts src/features/auth/vista.test.ts src/components/layout/navegacion.test.ts",
     "lint": "oxlint",
     "preview": "vite preview"
   },

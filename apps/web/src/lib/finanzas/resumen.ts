@@ -17,6 +17,8 @@ export interface GastoMes extends MovimientoMes {
   cuotas: string | null
   prioridad: string | null
   fecha_gasto: string | null
+  /** Plan anual que materializó este gasto; la consulta del mes lo trae con select('*'). */
+  gasto_anual_id?: string | null
 }
 
 export interface IngresoMes extends MovimientoMes {

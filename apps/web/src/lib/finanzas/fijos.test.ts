@@ -148,7 +148,7 @@ test('validaciones de gasto fijo como el legacy', () => {
   assert.equal(validarGastoFijo(base), null)
   assert.equal(validarGastoFijo({ ...base, nombre: '  ' }), 'Completa los campos obligatorios')
   assert.equal(validarGastoFijo({ ...base, monto: 0 }), 'Completa los campos obligatorios')
-  assert.match(validarGastoFijo({ ...base, cuotas: 'seis' }) ?? '', /Formato de cuotas invalido/)
+  assert.match(validarGastoFijo({ ...base, cuotas: 'seis' }) ?? '', /Formato de cuotas inválido/)
   assert.equal(validarGastoFijo({ ...base, cuotas: '2/6' }), null)
 })
 

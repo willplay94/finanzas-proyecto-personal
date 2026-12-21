@@ -63,7 +63,7 @@ export function validarCategoria(
 export function validarNombreUsuario(nombre: string): string | null {
   const limpio = nombre.trim()
   if (!limpio) return 'Escribe tu nombre.'
-  if (limpio.length > 60) return 'Maximo 60 caracteres.'
+  if (limpio.length > 60) return 'Máximo 60 caracteres.'
   return null
 }
 
@@ -76,11 +76,11 @@ export function validarCambioContrasena(
   nueva: string,
   repetir: string,
 ): string | null {
-  if (!actual) return 'Escribe tu contrasena actual.'
+  if (!actual) return 'Escribe tu contraseña actual.'
   if (!nueva || nueva.length < 6) {
-    return 'La nueva contrasena debe tener al menos 6 caracteres.'
+    return 'La nueva contraseña debe tener al menos 6 caracteres.'
   }
-  if (nueva !== repetir) return 'La nueva contrasena y su repeticion no coinciden.'
-  if (nueva === actual) return 'La nueva contrasena tiene que ser distinta de la actual.'
+  if (nueva !== repetir) return 'La nueva contraseña y su repetición no coinciden.'
+  if (nueva === actual) return 'La nueva contraseña tiene que ser distinta de la actual.'
   return null
 }

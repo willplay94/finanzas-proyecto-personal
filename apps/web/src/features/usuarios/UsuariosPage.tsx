@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 
+import { Aviso } from '@/components/ui/aviso'
+import { useAviso } from '@/components/ui/use-aviso'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Campo } from '@/components/ui/campo'
+import { Card, CardContent } from '@/components/ui/card'
+import { useConfirmacion } from '@/components/ui/use-confirmacion'
+import { DialogFormulario } from '@/components/ui/dialog-formulario'
+import { useModalFormulario } from '@/components/ui/use-modal-formulario'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { TituloPagina } from '@/components/ui/titulos'
 import { formatearFechaHoraCorta } from '@/lib/fechas'
 import {
   esAdministrador,
@@ -24,6 +31,8 @@ import {
   type UsuarioAdmin,
 } from '@/lib/finanzas/usuarios-servicio'
 import { requerirSupabase } from '@/lib/supabase'
+import { cerrarSesion } from '@/features/auth/cuenta-servicio'
+import { cn } from '@/lib/utils'
 
 // Pantalla Usuarios (solo admin): todo pasa por usuarios-admin y el
 // servidor revalida el rol. El admin no puede desactivarse a si mismo.
@@ -31,8 +40,8 @@ export function UsuariosPage({ sesion }: { sesion: Session }) {
   const emailSesion = sesion.user.email ?? ''
   const admin = esAdministrador(emailSesion)
   const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [aviso, setAviso] = useState<string | null>(null)
+  const aviso = useAviso()
+  const confirmar = useConfirmacion()
   const [cargando, setCargando] = useState(admin)
   const [formNuevo, setFormNuevo] = useState(false)
   const [editando, setEditando] = useState<UsuarioAdmin | null>(null)
@@ -40,12 +49,12 @@ export function UsuariosPage({ sesion }: { sesion: Session }) {
 
   const manejarError = useCallback((err: unknown) => {
     if (err instanceof SesionExpiradaError) {
-      setError('Tu sesión expiró. Cerrando sesión…')
-      void requerirSupabase().auth.signOut()
+      aviso.error('Tu sesión expiró. Cerrando sesión…')
+      void cerrarSesion(requerirSupabase()).catch(() => undefined)
       return
     }
-    setError(err instanceof Error ? err.message : String(err))
-  }, [])
+    aviso.error(err instanceof Error ? err.message : String(err))
+  }, [aviso])
 
   const recargar = useCallback(async () => {
     setUsuarios(await listarUsuarios(requerirSupabase()))
@@ -71,15 +80,24 @@ export function UsuariosPage({ sesion }: { sesion: Session }) {
 
   async function alAlternar(u: UsuarioAdmin) {
     const esActivo = u.estado === 'Activo'
-    const msg = esActivo
-      ? `¿Seguro que quieres desactivar a ${u.email}? No podrá iniciar sesión hasta que lo reactives.`
-      : `¿Seguro que quieres reactivar a ${u.email}?`
-    if (!window.confirm(msg)) return
-    setError(null)
-    setAviso(null)
+    const ok = await confirmar(
+      esActivo
+        ? {
+            titulo: `¿Desactivar a ${u.email}?`,
+            descripcion: 'No podrá iniciar sesión hasta que lo reactives.',
+            textoConfirmar: 'Desactivar',
+            destructivo: true,
+          }
+        : {
+            titulo: `¿Reactivar a ${u.email}?`,
+            descripcion: 'Podrá volver a iniciar sesión.',
+            textoConfirmar: 'Reactivar',
+          },
+    )
+    if (!ok) return
     try {
       await alternarEstadoUsuario(requerirSupabase(), u.id, !esActivo)
-      setAviso(esActivo ? 'Usuario desactivado' : 'Usuario reactivado')
+      aviso.exito(esActivo ? 'Usuario desactivado' : 'Usuario reactivado')
       await recargar()
     } catch (err) {
       manejarError(err)
@@ -89,10 +107,8 @@ export function UsuariosPage({ sesion }: { sesion: Session }) {
   if (!admin) {
     return (
       <div className="mx-auto flex max-w-4xl flex-col gap-4">
-        <h1 className="text-2xl font-semibold">Usuarios</h1>
-        <p role="alert" className="text-destructive">
-          No tienes permisos para ver esta sección.
-        </p>
+        <TituloPagina>Usuarios</TituloPagina>
+        <Aviso variante="error">No tienes permisos para ver esta sección.</Aviso>
       </div>
     )
   }
@@ -103,64 +119,66 @@ export function UsuariosPage({ sesion }: { sesion: Session }) {
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Usuarios</h1>
+          <TituloPagina>Usuarios</TituloPagina>
           <p className="mt-1 text-muted-foreground">
             Cuentas con acceso a la aplicación. Solo visible para el administrador.
           </p>
         </div>
-        <Button onClick={() => setFormNuevo((v) => !v)}>+ Nuevo usuario</Button>
+        <Button onClick={() => setFormNuevo(true)}>+ Nuevo usuario</Button>
       </header>
 
-      {error !== null && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      {aviso !== null && (
-        <p role="status" className="text-sm text-success">
-          {aviso}
-        </p>
-      )}
-
-      {formNuevo && (
-        <NuevoUsuarioForm
-          onCancelar={() => setFormNuevo(false)}
-          onCreado={async () => {
-            setFormNuevo(false)
-            setAviso('Usuario creado')
-            setError(null)
-            await recargar()
-          }}
-          onErrorSesion={manejarError}
-        />
-      )}
-      {editando !== null && (
-        <EditarUsuarioForm
-          key={editando.id}
-          usuario={editando}
-          onCancelar={() => setEditando(null)}
-          onGuardado={async () => {
-            setEditando(null)
-            setAviso('Usuario actualizado')
-            setError(null)
-            await recargar()
-          }}
-          onErrorSesion={manejarError}
-        />
-      )}
-      {claveDe !== null && (
-        <PasswordUsuarioForm
-          key={claveDe.id}
-          usuario={claveDe}
-          onCancelar={() => setClaveDe(null)}
-          onGuardado={() => {
-            setClaveDe(null)
-            setAviso('Contraseña actualizada')
-            setError(null)
-          }}
-          onErrorSesion={manejarError}
-        />
-      )}
+      <DialogFormulario
+        abierto={formNuevo}
+        titulo="Nuevo usuario"
+        onCerrar={() => setFormNuevo(false)}
+      >
+        {formNuevo && (
+          <NuevoUsuarioForm
+            onCreado={async () => {
+              setFormNuevo(false)
+              aviso.exito('Usuario creado')
+              await recargar()
+            }}
+            onErrorSesion={manejarError}
+          />
+        )}
+      </DialogFormulario>
+      <DialogFormulario
+        abierto={editando !== null}
+        titulo="Editar usuario"
+        onCerrar={() => setEditando(null)}
+        className="w-[min(28rem,calc(100vw-2rem))]"
+      >
+        {editando !== null && (
+          <EditarUsuarioForm
+            key={editando.id}
+            usuario={editando}
+            onGuardado={async () => {
+              setEditando(null)
+              aviso.exito('Usuario actualizado')
+              await recargar()
+            }}
+            onErrorSesion={manejarError}
+          />
+        )}
+      </DialogFormulario>
+      <DialogFormulario
+        abierto={claveDe !== null}
+        titulo="Cambiar contraseña"
+        onCerrar={() => setClaveDe(null)}
+      >
+        {claveDe !== null && (
+          <PasswordUsuarioForm
+            key={claveDe.id}
+            usuario={claveDe}
+            onGuardado={() => {
+              setClaveDe(null)
+              aviso.exito('Contraseña actualizada')
+            }}
+            onErrorSesion={manejarError}
+          />
+        )}
+      </DialogFormulario>
 
       <Card>
         <CardContent className="pt-5">
@@ -202,7 +220,7 @@ export function UsuariosPage({ sesion }: { sesion: Session }) {
                             Cambiar contraseña
                           </Button>
                           {propio ? (
-                            <Button variant="destructive" size="sm" disabled title="No podés desactivar tu propia cuenta">
+                            <Button variant="destructive" size="sm" disabled title="No puedes desactivar tu propia cuenta">
                               Desactivar
                             </Button>
                           ) : activo ? (
@@ -228,21 +246,35 @@ export function UsuariosPage({ sesion }: { sesion: Session }) {
   )
 }
 
-function CampoForm({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+function Botones({
+  guardando,
+  textoGuardando,
+  texto,
+  onCancelar,
+  className,
+}: {
+  guardando: boolean
+  textoGuardando: string
+  texto: string
+  onCancelar: () => void
+  className?: string
+}) {
   return (
-    <label className="flex flex-col gap-1.5 text-sm">
-      <span className="font-medium">{etiqueta}</span>
-      {children}
-    </label>
+    <div className={cn('flex justify-end gap-2', className)}>
+      <Button type="button" variant="secondary" disabled={guardando} onClick={onCancelar}>
+        Cancelar
+      </Button>
+      <Button type="submit" disabled={guardando}>
+        {guardando ? textoGuardando : texto}
+      </Button>
+    </div>
   )
 }
 
 function NuevoUsuarioForm({
-  onCancelar,
   onCreado,
   onErrorSesion,
 }: {
-  onCancelar: () => void
   onCreado: () => Promise<void>
   onErrorSesion: (err: unknown) => void
 }) {
@@ -252,6 +284,7 @@ function NuevoUsuarioForm({
   const [repetir, setRepetir] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const { cancelar, alCambiar } = useModalFormulario(guardando)
 
   async function alEnviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -274,57 +307,52 @@ function NuevoUsuarioForm({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Nuevo usuario</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={(e) => void alEnviar(e)} className="grid gap-3 sm:grid-cols-2">
-          <CampoForm etiqueta="Email *">
-            <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </CampoForm>
-          <CampoForm etiqueta="Nombre *">
-            <Input required maxLength={60} value={nombre} onChange={(e) => setNombre(e.target.value)} />
-          </CampoForm>
-          <CampoForm etiqueta="Contraseña *">
-            <Input type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </CampoForm>
-          <CampoForm etiqueta="Repetir contraseña *">
-            <Input type="password" required autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} />
-          </CampoForm>
-          {error !== null && (
-            <p role="alert" className="text-sm text-destructive sm:col-span-2">
-              {error}
-            </p>
-          )}
-          <div className="flex gap-2 sm:col-span-2">
-            <Button type="button" variant="secondary" onClick={onCancelar}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={guardando}>
-              {guardando ? 'Creando...' : 'Crear'}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+    <form
+      onSubmit={(e) => void alEnviar(e)}
+      onChange={alCambiar}
+      className="grid gap-3 sm:grid-cols-2"
+    >
+      <Campo etiqueta="Email *">
+        <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      </Campo>
+      <Campo etiqueta="Nombre *">
+        <Input required maxLength={60} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      </Campo>
+      <Campo etiqueta="Contraseña *">
+        <Input type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      </Campo>
+      <Campo etiqueta="Repetir contraseña *">
+        <Input type="password" required autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} />
+      </Campo>
+      {error !== null && (
+        <p role="alert" className="text-sm text-destructive sm:col-span-2">
+          {error}
+        </p>
+      )}
+      <Botones
+        guardando={guardando}
+        textoGuardando="Creando…"
+        texto="Crear"
+        onCancelar={cancelar}
+        className="sm:col-span-2"
+      />
+    </form>
   )
 }
 
 function EditarUsuarioForm({
   usuario,
-  onCancelar,
   onGuardado,
   onErrorSesion,
 }: {
   usuario: UsuarioAdmin
-  onCancelar: () => void
   onGuardado: () => Promise<void>
   onErrorSesion: (err: unknown) => void
 }) {
   const [nombre, setNombre] = useState(usuario.nombre ?? '')
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const { cancelar, alCambiar } = useModalFormulario(guardando)
 
   async function alEnviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -347,43 +375,32 @@ function EditarUsuarioForm({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Editar usuario</CardTitle>
-        <CardDescription>{usuario.email}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={(e) => void alEnviar(e)} className="flex flex-col gap-3">
-          <CampoForm etiqueta="Nombre *">
-            <Input required maxLength={60} value={nombre} onChange={(e) => setNombre(e.target.value)} />
-          </CampoForm>
-          {error !== null && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          <div className="flex gap-2">
-            <Button type="button" variant="secondary" onClick={onCancelar}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={guardando}>
-              {guardando ? 'Guardando...' : 'Guardar'}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+    <form onSubmit={(e) => void alEnviar(e)} onChange={alCambiar} className="flex flex-col gap-3">
+      <p className="text-sm text-muted-foreground">{usuario.email}</p>
+      <Campo etiqueta="Nombre *">
+        <Input required maxLength={60} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      </Campo>
+      {error !== null && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <Botones
+        guardando={guardando}
+        textoGuardando="Guardando…"
+        texto="Guardar"
+        onCancelar={cancelar}
+      />
+    </form>
   )
 }
 
 function PasswordUsuarioForm({
   usuario,
-  onCancelar,
   onGuardado,
   onErrorSesion,
 }: {
   usuario: UsuarioAdmin
-  onCancelar: () => void
   onGuardado: () => void
   onErrorSesion: (err: unknown) => void
 }) {
@@ -391,6 +408,7 @@ function PasswordUsuarioForm({
   const [repetir, setRepetir] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const { cancelar, alCambiar } = useModalFormulario(guardando)
 
   async function alEnviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -413,34 +431,30 @@ function PasswordUsuarioForm({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Cambiar contraseña</CardTitle>
-        <CardDescription>{usuario.email}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={(e) => void alEnviar(e)} className="grid gap-3 sm:grid-cols-2">
-          <CampoForm etiqueta="Nueva contraseña *">
-            <Input type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </CampoForm>
-          <CampoForm etiqueta="Repetir *">
-            <Input type="password" required autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} />
-          </CampoForm>
-          {error !== null && (
-            <p role="alert" className="text-sm text-destructive sm:col-span-2">
-              {error}
-            </p>
-          )}
-          <div className="flex gap-2 sm:col-span-2">
-            <Button type="button" variant="secondary" onClick={onCancelar}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={guardando}>
-              {guardando ? 'Actualizando...' : 'Actualizar'}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+    <form
+      onSubmit={(e) => void alEnviar(e)}
+      onChange={alCambiar}
+      className="grid gap-3 sm:grid-cols-2"
+    >
+      <p className="text-sm text-muted-foreground sm:col-span-2">{usuario.email}</p>
+      <Campo etiqueta="Nueva contraseña *">
+        <Input type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      </Campo>
+      <Campo etiqueta="Repetir contraseña *">
+        <Input type="password" required autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} />
+      </Campo>
+      {error !== null && (
+        <p role="alert" className="text-sm text-destructive sm:col-span-2">
+          {error}
+        </p>
+      )}
+      <Botones
+        guardando={guardando}
+        textoGuardando="Actualizando…"
+        texto="Actualizar"
+        onCancelar={cancelar}
+        className="sm:col-span-2"
+      />
+    </form>
   )
 }

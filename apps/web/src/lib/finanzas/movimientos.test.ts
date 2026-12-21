@@ -50,7 +50,7 @@ test('obligatorios y formato de cuotas', () => {
     'error' in prepararGastoParaGuardar({ ...base, cuotas: 'seis' }, true)
       ? (prepararGastoParaGuardar({ ...base, cuotas: 'seis' }, true) as { error: string }).error
       : '',
-    /Formato de cuotas invalido/,
+    /Formato de cuotas inválido/,
   )
 })
 
