@@ -177,8 +177,6 @@ function getSidebarHTML() {
 
   const links = [
     { id: 'index.html',          href: basePath + 'index.html',                 label: 'Dashboard',                icon: _iconGrid(),     enabled: true },
-    { id: 'asistente.html',      href: pagesPath + 'asistente.html',            label: 'Asistente IA',             icon: _iconChat(),     enabled: true },
-    { id: 'uso-ia.html',         href: pagesPath + 'uso-ia.html',               label: 'Uso de IA',                icon: _iconActivity(), enabled: true },
     { id: 'analytics.html',      href: pagesPath + 'analytics.html',            label: 'Analytics',                icon: _iconBarChart(), enabled: true },
     { id: 'gastos-fijos.html',   href: pagesPath + 'gastos-fijos.html',         label: 'Elementos fijos',          icon: _iconRepeat(),   enabled: true },
     { id: 'control-deuda.html',  href: pagesPath + 'control-deuda.html',        label: 'Suscripciones y deuda',    icon: _iconCard(),     enabled: true },
@@ -257,8 +255,6 @@ function _iconTrash()     { return _svgWrap('<polyline points="3 6 5 6 21 6"/><p
 function _iconLogoMark()  { return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12 L9 12 L11 6 L14 18 L16 12 L21 12"/></svg>'; }
 function _iconSun()       { return _svgWrap('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>', 14); }
 function _iconMoon()      { return _svgWrap('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>', 14); }
-function _iconChat()      { return _svgWrap('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'); }
-function _iconActivity()  { return _svgWrap('<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'); }
 function _iconUsers()     { return _svgWrap('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'); }
 
 // Icono de colapso del sidebar (doble chevron hacia la izquierda)

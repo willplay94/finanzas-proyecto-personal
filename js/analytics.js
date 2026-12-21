@@ -1,7 +1,5 @@
 // ==================== ANALYTICS — análisis de finanzas personales ====================
 // Rediseño con builders SVG (window.PChart) y capa de datos pura (window.DatosGraficos).
-// La IA (Edge Function ai-analytics) solo interpreta: recibe agregados ya calculados
-// y devuelve insights/recomendaciones/resumen.
 
 const PERIODOS_CARGA = 24;   // ventana máxima de históricos (charts de línea)
 const PERIODOS_CALC = 12;    // ventana de cálculo para tops, recurrentes, promedios

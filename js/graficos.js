@@ -1,7 +1,7 @@
 // ==================== Charts (paleta Obsidian + Azul) ====================
 // Renderers del dashboard. Consumen la capa de datos js/datos-graficos.js y
 // los builders SVG de js/charts-builders.js (window.PChart).
-// Chart.js se mantiene cargado (lo usan otras páginas: analytics, uso-ia).
+// Chart.js se mantiene cargado (lo usa el dashboard).
 
 const CHART_PALETTE = {
   blue:     '#3B82F6',
