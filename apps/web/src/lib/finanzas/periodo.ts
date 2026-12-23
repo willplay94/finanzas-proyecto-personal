@@ -36,6 +36,12 @@ export function nombreMes(mes: number): string {
   return NOMBRES_MES[mes - 1] ?? ''
 }
 
+const NOMBRES_MES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+export function nombreMesCorto(mes: number): string {
+  return NOMBRES_MES_CORTO[mes - 1] ?? String(mes)
+}
+
 // Fecha que el legacy asigna a los registros duplicados/materializados
 // al crear un mes: el dia 1 del periodo.
 export function fechaPrimeroDelMes(anio: number, mes: number): string {

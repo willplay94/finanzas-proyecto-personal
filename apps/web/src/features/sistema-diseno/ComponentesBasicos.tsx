@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Campo, CampoFiltro } from '@/components/ui/campo'
+import { Desplegable } from '@/components/ui/desplegable'
 import { anilloFoco } from '@/components/ui/foco'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
@@ -212,6 +213,30 @@ export function ComponentesBasicos() {
             Deshabilitado
           </span>
         </Ejemplo>
+      </Ficha>
+
+      <Ficha
+        id="c-desplegable"
+        titulo="Desplegable"
+        uso="Ocultar detalle secundario bajo un encabezado; cerrado por defecto. comoRegion={false} quita el role region si hay muchos abiertos a la vez."
+        archivo="src/components/ui/desplegable.tsx"
+      >
+        <div className="flex max-w-md flex-col gap-3">
+          <Desplegable
+            comoEncabezado={3}
+            encabezado={<span className={tipografia.grupo}>Detalle de ejemplo</span>}
+            classNameContenido="pt-2 text-sm text-muted-foreground"
+          >
+            Contenido visible solo al desplegar.
+          </Desplegable>
+          <Desplegable
+            abiertoInicial
+            encabezado={<span className={tipografia.grupo}>Abierto al inicio</span>}
+            classNameContenido="pt-2 text-sm text-muted-foreground"
+          >
+            Se abre con Enter o Espacio sobre el botón.
+          </Desplegable>
+        </div>
       </Ficha>
 
       <Ficha

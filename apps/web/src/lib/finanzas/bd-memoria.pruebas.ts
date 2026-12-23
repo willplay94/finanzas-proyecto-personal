@@ -29,6 +29,8 @@ export class BdMemoria {
   modo: 'insercion' | 'invertido' = 'insercion'
   /** Se ejecuta una vez justo antes del próximo delete de esa tabla (otra pestaña). */
   antesDeBorrar = new Map<string, () => void>()
+  /** Simula el max_rows del servidor: tope de filas por respuesta de select. */
+  maxFilas: number | null = null
   private seq = 0
 
   from(tabla: string) {
@@ -50,6 +52,7 @@ class Consulta implements PromiseLike<{ data: unknown; error: { message: string 
   private payload: Fila | Fila[] | null = null
   private devolver = false
   private orden: Array<{ col: string; asc: boolean }> = []
+  private rango: [number, number] | null = null
 
   private bd: BdMemoria
   private tabla: string
@@ -83,6 +86,15 @@ class Consulta implements PromiseLike<{ data: unknown; error: { message: string 
   }
   in(col: string, vals: unknown[]) {
     this.filtros.push((f) => vals.includes(f[col]))
+    return this
+  }
+  not(col: string, operador: string, val: unknown) {
+    if (operador === 'is' && val === null) this.filtros.push((f) => f[col] != null)
+    else throw new Error(`not(${operador}) no soportado en BdMemoria`)
+    return this
+  }
+  range(desde: number, hasta: number) {
+    this.rango = [desde, hasta]
     return this
   }
   order(col: string, opts?: { ascending?: boolean }) {
@@ -146,6 +158,8 @@ class Consulta implements PromiseLike<{ data: unknown; error: { message: string 
     } else if (this.bd.modo === 'invertido') {
       resultado = resultado.reverse()
     }
+    if (this.rango) resultado = resultado.slice(this.rango[0], this.rango[1] + 1)
+    if (this.bd.maxFilas !== null) resultado = resultado.slice(0, this.bd.maxFilas)
     return { data: resultado, error: null }
   }
 }

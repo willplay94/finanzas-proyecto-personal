@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { calcularPeriodo } from './periodo.ts'
+import { calcularPeriodo, nombreMesCorto } from './periodo.ts'
 
 // Caracterizacion de calcularPeriodo() (legacy js/utils.js).
 // Los ejemplos base salen de la documentacion historica del proyecto:
@@ -32,4 +32,11 @@ test('el dia de corte es configurable, no fijo', () => {
   assert.deepEqual(calcularPeriodo('2026-02-21', true, 20), { mes_periodo: 3, anio_periodo: 2026 })
   // Corte dia 5: el 10 de febrero ya pertenece a marzo.
   assert.deepEqual(calcularPeriodo('2026-02-10', true, 5), { mes_periodo: 3, anio_periodo: 2026 })
+})
+
+test('nombreMesCorto abrevia el mes y cae al numero si esta fuera de rango', () => {
+  assert.equal(nombreMesCorto(1), 'ene')
+  assert.equal(nombreMesCorto(12), 'dic')
+  assert.equal(nombreMesCorto(0), '0')
+  assert.equal(nombreMesCorto(13), '13')
 })

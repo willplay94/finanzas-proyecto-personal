@@ -26,6 +26,7 @@ const INDICE = [
   { id: 'c-campo', texto: 'Campo' },
   { id: 'c-switch', texto: 'Switch' },
   { id: 'c-progress', texto: 'Progress' },
+  { id: 'c-desplegable', texto: 'Desplegable' },
   { id: 'c-table', texto: 'Table' },
   { id: 'c-tooltip', texto: 'Tooltip' },
   { id: 'c-foco', texto: 'Anillo de foco' },
