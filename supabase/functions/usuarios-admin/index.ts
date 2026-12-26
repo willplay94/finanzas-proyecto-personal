@@ -1,10 +1,5 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
-// Email del único usuario con permisos de administración. Mantener sincronizado
-// con la lista real de admins del panel. Si necesitás varios admins, cambiá esta
-// constante por un Set<string> y/o leelo de una tabla.
-const ADMIN_EMAIL = 'willadrosi@gmail.com';
-
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -48,10 +43,10 @@ Deno.serve(async (req) => {
   }
   const caller = userData.user;
 
-  // 2) Autorización: solo el admin puede invocar esta función. Comparación
-  // case-insensitive y trimmed para evitar falsos negativos por mayúsculas
-  // o espacios colados al crear la cuenta.
-  if (!caller.email || caller.email.trim().toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+  // 2) Autorización: solo el admin puede invocar esta función. El rol viene
+  // del servidor de Auth (getUser()) en app_metadata, que solo puede escribir
+  // el servidor: el usuario no puede cambiarlo.
+  if (caller.app_metadata?.rol !== 'admin') {
     return jsonError({ error: 'No tenés permisos para esta acción.' }, 403);
   }
 

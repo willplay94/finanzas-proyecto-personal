@@ -170,10 +170,9 @@ function getSidebarHTML() {
   const pagesPath = basePath ? '' : 'pages/';
 
   // El link "Usuarios" solo aparece para el admin. Cada pagina debe setear
-  // window.SB_USER_EMAIL = session.user.email ANTES de llamar a getSidebarHTML().
+  // window.SB_ES_ADMIN (segun session.user.app_metadata.rol) ANTES de llamar a getSidebarHTML().
   // Si nadie lo setea (ej. error de orden de scripts), el link se oculta.
-  const userEmail = (typeof window !== 'undefined' && window.SB_USER_EMAIL) || '';
-  const esAdmin = userEmail.toLowerCase() === 'willadrosi@gmail.com';
+  const esAdmin = typeof window !== 'undefined' && window.SB_ES_ADMIN === true;
 
   const links = [
     { id: 'index.html',          href: basePath + 'index.html',                 label: 'Dashboard',                icon: _iconGrid(),     enabled: true },

@@ -87,10 +87,11 @@ export function validarIngresoParaGuardar(datos: IngresoDatos): string | null {
 
 // --- Usuarios admin: mismas reglas que js/usuarios-page.js ---
 
-export const ADMIN_EMAIL = 'willadrosi@gmail.com'
-
-export function esAdministrador(email: string | null | undefined): boolean {
-  return (email ?? '').toLowerCase() === ADMIN_EMAIL
+// El rol vive en app_metadata, que solo puede escribir el servidor.
+export function esAdministrador(
+  usuario: { app_metadata?: Record<string, unknown> } | null | undefined,
+): boolean {
+  return usuario?.app_metadata?.rol === 'admin'
 }
 
 export function emailValido(email: string): boolean {
@@ -125,8 +126,8 @@ export function validarPasswordAdmin(password: string, repetir: string): string 
 
 // El admin no puede desactivarse a sí mismo (el servidor revalida).
 export function esElPropioAdmin(
-  usuario: { id: string; email: string },
+  usuario: { id: string },
   sesionUserId: string,
 ): boolean {
-  return usuario.id === sesionUserId || usuario.email.toLowerCase() === ADMIN_EMAIL
+  return usuario.id === sesionUserId
 }

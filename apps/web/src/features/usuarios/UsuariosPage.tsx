@@ -37,8 +37,7 @@ import { cn } from '@/lib/utils'
 // Pantalla Usuarios (solo admin): todo pasa por usuarios-admin y el
 // servidor revalida el rol. El admin no puede desactivarse a si mismo.
 export function UsuariosPage({ sesion }: { sesion: Session }) {
-  const emailSesion = sesion.user.email ?? ''
-  const admin = esAdministrador(emailSesion)
+  const admin = esAdministrador(sesion.user)
   const [usuarios, setUsuarios] = useState<UsuarioAdmin[]>([])
   const aviso = useAviso()
   const confirmar = useConfirmacion()

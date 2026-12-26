@@ -8,10 +8,8 @@
 //   - Texto UI en espanol neutro (Colombia). Sin "vos".
 //   - Los modales usan la clase .modal-overlay del CSS global y se abren /
 //     cierran alternando la clase .active (ver css/styles.css).
-//   - El admin unico es willadrosi@gmail.com (validado en el front como
-//     primer barrera; el server revalida en la Edge Function).
-
-const ADMIN_EMAIL = 'willadrosi@gmail.com';
+//   - Es admin quien tiene app_metadata.rol === 'admin' (validado en el front
+//     como primera barrera; el server revalida en la Edge Function).
 
 // Mantiene cache local de la lista actual para que editar/cambiar contrasena
 // puedan mostrar el modal con el nombre/email del usuario clickeado.
@@ -25,13 +23,11 @@ let _accessToken = null;
 let _sessionUserId = null;
 
 async function inicializarPaginaUsuarios(session) {
-  const email = (session && session.user && session.user.email) || '';
-
   // Banner de no-permisos (lo ocultamos por defecto).
   const noPerm = document.getElementById('usuarios-no-permisos');
   const contenido = document.getElementById('usuarios-contenido');
 
-  if (email.toLowerCase() !== ADMIN_EMAIL) {
+  if (session?.user?.app_metadata?.rol !== 'admin') {
     if (noPerm) noPerm.style.display = '';
     if (contenido) contenido.style.display = 'none';
     // Redirigimos despues de 3s como pedido, pero sin cortar la sesion.
@@ -144,10 +140,9 @@ function renderFilaUsuario(u) {
   const ultimo = u.last_sign_in_at ? formatearFechaHoraCorta(u.last_sign_in_at) : 'Nunca';
   const estadoClass = u.estado === 'Activo' ? 'estado-activo' : 'estado-inactivo';
 
-  // C1: el admin no puede desactivarse a si mismo. Doble check por id de
-  // sesion + email canonico (defensa en profundidad; el server revalida).
-  const esPropio = (u.id && _sessionUserId && u.id === _sessionUserId)
-    || (u.email && u.email.toLowerCase() === ADMIN_EMAIL);
+  // C1: el admin no puede desactivarse a si mismo. Check por id de sesion
+  // (el server revalida).
+  const esPropio = u.id && _sessionUserId && u.id === _sessionUserId;
 
   let accionEstado;
   if (esPropio) {

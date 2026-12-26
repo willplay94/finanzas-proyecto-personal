@@ -86,7 +86,7 @@ function AppContenido() {
   const cancelarConfirmaciones = useCancelarConfirmaciones()
   const hash = useSyncExternalStore(suscribirHash, leerHash, () => '')
   const userId = sesion?.user.id ?? null
-  const esAdmin = esAdministrador(sesion?.user.email)
+  const esAdmin = esAdministrador(sesion?.user)
   const pantalla: PantallaId = pantallaDeHash(hash, esAdmin)
 
   useEffect(() => {

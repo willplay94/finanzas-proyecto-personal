@@ -94,8 +94,8 @@
         <h2 class="page-title">Usuarios</h2>
         <p class="page-description">Gestiona los usuarios que pueden acceder a la app. Solo el administrador ve esta página.</p>
 
-        <!-- Banner de no-permisos (oculto por defecto). Se muestra si el email
-             logueado no es el admin. -->
+        <!-- Banner de no-permisos (oculto por defecto). Se muestra si el usuario
+             logueado no tiene el rol de admin. -->
         <div class="no-permisos" id="usuarios-no-permisos" style="display:none;">
           <strong>No tienes permisos para ver esta página.</strong>
           Serás redirigido al inicio en unos segundos.
@@ -250,9 +250,9 @@
       const email = session.user.email || '';
       document.getElementById('user-email-text').textContent = email;
 
-      // Setear el email global ANTES de inyectar el sidebar, asi el link
+      // Setear el rol global ANTES de inyectar el sidebar, asi el link
       // "Usuarios" se incluye solo para el admin.
-      window.SB_USER_EMAIL = email;
+      window.SB_ES_ADMIN = session.user.app_metadata?.rol === 'admin';
 
       document.getElementById('sidebar').innerHTML = getSidebarHTML();
       await inicializarSidebar();

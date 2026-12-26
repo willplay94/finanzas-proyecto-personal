@@ -65,14 +65,24 @@ test('periodo del gasto usa el corte de su tarjeta, con 15 por defecto', () => {
   })
 })
 
-test('usuarios: admin único, propio protegido y validaciones', () => {
-  assert.equal(esAdministrador('Willadrosi@Gmail.com'), true)
-  assert.equal(esAdministrador('otro@correo.com'), false)
-  assert.equal(
-    esElPropioAdmin({ id: 'yo', email: 'willadrosi@gmail.com' }, 'yo'),
-    true,
-  )
-  assert.equal(esElPropioAdmin({ id: 'otro', email: 'x@y.co' }, 'yo'), false)
+test('usuarios: admin por rol, propio protegido y validaciones', () => {
+  assert.equal(esAdministrador({ app_metadata: { rol: 'admin' } }), true)
+  const sinPermiso = [
+    null,
+    undefined,
+    {},
+    { app_metadata: {} },
+    { app_metadata: { rol: 'Admin' } },
+    { app_metadata: { rol: 'usuario' } },
+    { app_metadata: { rol: true } },
+    { app_metadata: { rol: ['admin'] } },
+    { app_metadata: {}, user_metadata: { rol: 'admin' } },
+  ]
+  for (const usuario of sinPermiso) {
+    assert.equal(esAdministrador(usuario), false, JSON.stringify(usuario))
+  }
+  assert.equal(esElPropioAdmin({ id: 'yo' }, 'yo'), true)
+  assert.equal(esElPropioAdmin({ id: 'otro' }, 'yo'), false)
   assert.equal(validarNuevoUsuario('mal', 'Ana', '123456', '123456'), 'Escribe un email válido.')
   assert.match(validarNuevoUsuario('a@b.co', 'Ana', '123', '123') ?? '', /al menos 6/)
   assert.equal(validarNuevoUsuario('a@b.co', 'Ana', '123456', '123456'), null)
