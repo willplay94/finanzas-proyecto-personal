@@ -1,7 +1,7 @@
 // Tipos del dominio financiero. Reflejan las filas que el legacy lee/escribe
-// en Supabase (js/periodos.js, js/gastos.js). Cuando se genere
-// database.types.ts desde el proyecto real (Fase 0), estos tipos deben
-// derivarse de el y no mantenerse a mano.
+// en Supabase (js/periodos.js, js/gastos.js). Ya existe ../database.types.ts
+// generado desde el proyecto real, pero estos tipos siguen a mano; derivarlos
+// de el queda pendiente como cambio aparte.
 
 export interface Periodo {
   anio: number

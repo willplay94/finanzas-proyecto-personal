@@ -64,6 +64,9 @@ npm run build                # tsc en modo estricto y build de producción
 ├── pages/                               # App legacy: fijos, anuales, deuda, analytics, ajustes, usuarios
 ├── js/, css/                            # App legacy: módulos y estilos propios
 ├── supabase/functions/usuarios-admin/   # Edge Function de administración de usuarios
+├── supabase/migrations/                 # Migraciones SQL versionadas
+├── supabase/linea-base/                 # Esquema previo a la primera migración
+├── supabase/README.md                   # Esquema, orden de migración y advertencias
 └── apps/web/                            # App nueva (React + TypeScript + Vite)
 ```
 
@@ -82,7 +85,7 @@ npm run build                # tsc en modo estricto y build de producción
 
 ## Base de datos
 
-El esquema vive en el proyecto de Supabase. El repositorio todavía no incluye migraciones versionadas ni tipos generados desde la base de datos.
+El esquema vive en el proyecto de Supabase y el repositorio lo versiona en `supabase/`: la línea base (`supabase/linea-base/`) y las migraciones SQL (`supabase/migrations/`). Los tipos de TypeScript se generan desde el proyecto en `apps/web/src/lib/database.types.ts`. Cómo recrear el esquema en una base vacía y las advertencias de la CLI están en [`supabase/README.md`](supabase/README.md).
 
 ## Licencia
 

@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.iniciar_nuevo_mes(uuid, integer, integer) FROM authenticated;
